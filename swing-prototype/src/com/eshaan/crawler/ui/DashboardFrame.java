@@ -8,10 +8,14 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -68,6 +72,9 @@ final class DashboardFrame extends JFrame {
     };
     private final JTable jobsTable = new JTable(jobsModel);
     private final JTextArea logArea = new JTextArea();
+
+    /** Full data for every job started this session, keyed by job id. */
+    private final Map<Integer, Job> jobsById = new LinkedHashMap<>();
 
     DashboardFrame(String username) {
         super("Web Crawler — Control Panel");
@@ -197,10 +204,31 @@ final class DashboardFrame extends JFrame {
             jobsTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
         jobsTable.getColumnModel().getColumn(2).setCellRenderer(new StatusRenderer());
+        jobsTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && jobsTable.getSelectedRow() >= 0) {
+                    openSelectedResults();
+                }
+            }
+        });
 
         JScrollPane tableScroll = new JScrollPane(jobsTable);
         tableScroll.setBorder(new LineBorder(Theme.BORDER, 1, true));
-        wrap.add(tableScroll, BorderLayout.CENTER);
+
+        JButton viewResults = Theme.linkButton("Open results");
+        viewResults.addActionListener(e -> openSelectedResults());
+        JPanel tableActions = new JPanel(new BorderLayout());
+        tableActions.setBackground(Theme.BG);
+        tableActions.add(Theme.label("Double-click a job to open its results",
+                Theme.plain(11f), Theme.INK_MUTED), BorderLayout.WEST);
+        tableActions.add(viewResults, BorderLayout.EAST);
+
+        JPanel tableWrap = new JPanel(new BorderLayout(0, 6));
+        tableWrap.setBackground(Theme.BG);
+        tableWrap.add(tableScroll, BorderLayout.CENTER);
+        tableWrap.add(tableActions, BorderLayout.SOUTH);
+        wrap.add(tableWrap, BorderLayout.CENTER);
 
         logArea.setEditable(false);
         logArea.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 12));
@@ -266,33 +294,57 @@ final class DashboardFrame extends JFrame {
         int depth = (Integer) depthSpinner.getValue();
         int maxPages = (Integer) pagesSpinner.getValue();
         String scope = (String) scopeCombo.getSelectedItem();
+        int target = Math.min(maxPages, 25 + random.nextInt(95));
+
+        Job job = new Job(id, seeds, depth, maxPages, scope, LocalTime.now().format(CLOCK));
+        job.pages.addAll(Job.fakePages(seeds, target, depth, random));
+        jobsById.put(id, job);
 
         String seedLabel = seeds.get(0) + (seeds.size() > 1 ? "  +" + (seeds.size() - 1) + " more" : "");
         int rowIndex = jobsModel.getRowCount();
-        jobsModel.addRow(new Object[]{id, seedLabel, "RUNNING", 0, 0, LocalTime.now().format(CLOCK)});
+        jobsModel.addRow(new Object[]{id, seedLabel, "RUNNING", 0, 0, job.startedAt});
         jobsTable.setRowSelectionInterval(rowIndex, rowIndex);
 
         log(String.format("▶  Job #%d started  —  depth=%d, maxPages=%d, scope=%s, seeds=%d",
                 id, depth, maxPages, scope, seeds.size()));
 
-        simulateProgress(id, rowIndex, maxPages);
+        simulateProgress(job, rowIndex);
     }
 
-    private void simulateProgress(int jobId, int rowIndex, int maxPages) {
-        final int target = Math.min(maxPages, 25 + random.nextInt(95));
+    private void simulateProgress(Job job, int rowIndex) {
+        final int target = job.pages.size();
         final int[] pages = {0};
         Timer timer = new Timer(340, null);
         timer.addActionListener(ev -> {
             pages[0] = Math.min(target, pages[0] + 4 + random.nextInt(14));
+            job.pagesFound = pages[0];
             jobsModel.setValueAt(pages[0], rowIndex, 3);
             if (pages[0] >= target) {
+                job.status = "COMPLETED";
+                job.pagesFound = target;
                 jobsModel.setValueAt("COMPLETED", rowIndex, 2);
-                log(String.format("✔  Job #%d complete  —  %d pages, 0 errors", jobId, target));
+                log(String.format("✔  Job #%d complete  —  %d pages, 0 errors", job.id, target));
                 ((Timer) ev.getSource()).stop();
             }
         });
         timer.setInitialDelay(300);
         timer.start();
+    }
+
+    private void openSelectedResults() {
+        int viewRow = jobsTable.getSelectedRow();
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(this, "Select a crawl job first.",
+                    "No job selected", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Object idValue = jobsModel.getValueAt(jobsTable.convertRowIndexToModel(viewRow), 0);
+        Job job = jobsById.get(((Number) idValue).intValue());
+        if (job == null) {
+            return;
+        }
+        new ResultsFrame(job, () -> setVisible(true)).setVisible(true);
+        setVisible(false);
     }
 
     private void log(String line) {
