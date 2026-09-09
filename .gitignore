@@ -34,3 +34,6 @@ build/
 
 ### Claude Code / local IDE launch configs ###
 .claude/
+
+### Swing prototype build output ###
+swing-prototype/out/
