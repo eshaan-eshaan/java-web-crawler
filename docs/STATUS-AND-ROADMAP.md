@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Report date** | 2026-09-18 |
-| **Project start** | 2026-09-03 (day 15 of a 28–35 day plan) |
+| **Project start** | 2026-09-03 · self-paced, no fixed submission date |
 | **Repo state** | `main` @ `6515561`, working tree clean, 5 commits, ~1,800 lines of Java |
 | **Milestone** | 1 of 6 complete · Milestone 2 (concurrency) is next |
 | **Owner** | Eshaan (sole developer) |
@@ -24,7 +24,7 @@
 | 5 | Crawl graph + Watchtower | ⬜ Not started | — |
 | 6 | Stretch (Playwright) | ⬜ Not started | only if 1–5 finish early |
 
-**Headline:** the plumbing is proven and the demo front-end exists, but everything that makes the project *advanced* — the concurrent frontier, politeness, and the two showcase features — is still ahead, with roughly half the calendar gone. §6 has the schedule and the cut line.
+**Headline:** the plumbing is proven and the demo front-end exists; everything that makes the project *advanced* — the concurrent frontier, politeness, and the two showcase features — is still ahead. The build order is fixed and each milestone is gated by its tests; the pace is the developer's own. §6 has the sequence.
 
 ---
 
@@ -179,22 +179,23 @@ Playwright fallback for one JS-rendered site; WebSocket graph streaming; Bloom-f
 
 ---
 
-## 6. Schedule and cut line
+## 6. Sequence and pacing
 
-Assumption: the 4–5 week window from 2026-09-03 ends between **2026-10-01 and 2026-10-08** (confirm the real submission date and adjust).
+There is no fixed submission date; the project runs at the developer's own pace. What is fixed is the **order** and the **gate**: milestones go 2 → 3 → 4 → 5 (→ 6), and none starts until the previous one's tests are green. Effort estimates in §5 are guidance for planning a week, not commitments.
 
-| Week | Dates | Plan |
+| Step | What | Gate to move on |
 |---|---|---|
-| 3 | Sep 21 – 27 | **M2** complete; push to GitHub + CI |
-| 4 | Sep 28 – Oct 4 | **M3** (robots, rate limit, retry, breaker) · start M4 deploy early — get the empty app live by Oct 1 |
-| 5 | Oct 5 – 11 | **M4** (search, dashboard) on the live URL · M5 graph (cheap, do it) |
-| 6 | Oct 12 – 18 | **M5** Watchtower · report + slides + rehearsal |
+| 1 | **M2** Concurrency · push to GitHub + CI | 20-page site crawled concurrently, terminates, no duplicates |
+| 2 | **Deploy the empty app** (the M4 deploy sub-step, pulled forward) | `/actuator/health` answers on a public URL |
+| 3 | **M3** Politeness & resilience | robots respected, crawl-delay observed, breaker trips |
+| 4 | **M4** Content, search, dashboard — on the live URL | ranked search works on Postgres; dashboard drives a crawl |
+| 5 | **M5** Graph, then Watchtower | graph renders; a served page change fires the webhook |
+| 6 | **M6** Stretch | only if everything above is done and you still want to |
 
-**If the deadline is Oct 8 (5 weeks):** the honest cut line is after M4 + the graph. Watchtower becomes "SimHash + snapshot + webhook, demonstrated" if there are two spare days, with the diff view and adaptive interval described in the report as designed-not-built. Do not start M6.
+Two pieces of pacing advice that hold regardless of dates:
 
-**If the deadline is later than Oct 15:** run the full plan above; M6 only with a week to spare.
-
-The single most important date is **the empty app being live on a public URL (Oct 1)** — every later milestone deploys onto it, and deployment surprises are the classic last-night failure.
+- **Deploy the empty app early** (step 2, right after M2). Every later milestone lands on it, and deployment surprises — ports, memory limits, DB URLs — are the classic last-minute failure. Finding them with an empty app costs an afternoon; finding them the night before a demo costs the demo.
+- **If scope ever needs to shrink**, the natural line is after M4 + the graph: Watchtower reduces to "SimHash + snapshot + webhook, demonstrated", with the diff view and adaptive interval described as designed-not-built. Nothing below that line should be cut.
 
 ---
 
@@ -215,7 +216,7 @@ Rules: no test touches the public internet; every milestone ends green; CI block
 
 | Item | Decision / action |
 |---|---|
-| Host | Render or Railway — pick by Sep 28 based on free-tier idle behaviour at that time; Railway if it keeps the instance warm, Render + pinger otherwise |
+| Host | Render or Railway — pick when deploying the empty app (§6 step 2) based on free-tier idle behaviour at that time; Railway if it keeps the instance warm, Render + pinger otherwise |
 | Artifact | fat jar; build `./mvnw -DskipTests package`; start `java -Xmx400m -jar target/crawler-0.0.1-SNAPSHOT.jar` |
 | Config | `SPRING_PROFILES_ACTIVE=postgres`, `JDBC_DATABASE_URL/_USERNAME/_PASSWORD` from the DB add-on, `PORT` honoured via `server.port=${PORT:8080}`, `CRAWLER_API_KEY` |
 | Health | `/actuator/health` as the platform health check |
@@ -229,8 +230,8 @@ Rules: no test touches the public internet; every milestone ends green; CI block
 | Risk | Change since PRD | Status |
 |---|---|---|
 | Termination-detection race | unchanged — M2 builds and tests it first | Open, mitigated by test plan |
-| Schedule (solo, part-time) | **Worse** — ~50 % of calendar used, 1/6 milestones | Open — cut line defined in §6 |
-| Free-tier host sleeps | unchanged | Open — decide host by Sep 28, pinger fallback |
+| Schedule (solo, part-time) | **Reframed** — no fixed deadline, so the risk is drift and scope creep rather than a cliff | Open — mitigated by the fixed order and test gates in §6 |
+| Free-tier host sleeps | unchanged | Open — decide host when deploying the empty app; pinger fallback |
 | Runaway/hostile crawl in demo | unchanged | Mitigated by caps (M2) + known demo site |
 | SimHash threshold tuning | unchanged | Open — configurable, tests in M5 |
 | Spring Boot 4 novelty | **Better** — build, tests, run all fine; no 4.x-specific issue hit | Closed |
@@ -238,11 +239,11 @@ Rules: no test touches the public internet; every milestone ends green; CI block
 
 ---
 
-## 10. Team — next two weeks
+## 10. Team — next steps
 
-| Member | Now | By Oct 4 |
+| Member | Now | After M2 |
 |---|---|---|
-| Eshaan | M2 | M2 + M3 + empty app live |
+| Eshaan | M2 | Deploy the empty app, then M3 |
 | Teammate 2 (docs/tests) | Turn §3 debug log into a "problems & solutions" report section; draft manual test cases for M2 (20-page site scenarios) | Report chapters: introduction, architecture (reuse the explainer diagrams), problems faced |
 | Teammate 3 (demo/slides) | Storyboard the demo: login → control panel → results → CSV (Swing) and `POST /crawls` → live dashboard (web) | Slide deck v1; rehearse §4 answer and the "why not crawler4j / changedetection.io" answers |
 
@@ -252,12 +253,11 @@ Brief them with facts, not improvisation: five commits, three tests, Boot 4 devi
 
 ## 11. Open decisions
 
-1. **Submission date** — drives the cut line in §6. *Needed now.*
-2. **Host** — Render vs Railway. *By Sep 28.*
-3. **Dashboard** — static HTML + `fetch()` (leaning) vs Thymeleaf. *Decide at M4 start.*
-4. **Graph library** — Cytoscape.js (leaning) vs vis.js. *M5 start.*
-5. **Diff library** — `java-diff-utils` vs hand-rolled LCS (more to explain, more risk). *M5.*
-6. **Auth on the public instance** — API key (leaning) vs none-with-caps. *M4.*
+1. **Host** — Render vs Railway. *When deploying the empty app, after M2.*
+2. **Dashboard** — static HTML + `fetch()` (leaning) vs Thymeleaf. *M4 start.*
+3. **Graph library** — Cytoscape.js (leaning) vs vis.js. *M5 start.*
+4. **Diff library** — `java-diff-utils` vs hand-rolled LCS (more to explain, more risk). *M5.*
+5. **Auth on the public instance** — API key (leaning) vs none-with-caps. *M4.*
 
 ---
 
