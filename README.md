@@ -48,8 +48,10 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 | Method | Path                | Purpose                                  |
 |--------|---------------------|------------------------------------------|
-| `POST` | `/crawls`           | Start a crawl. Body: `seedUrls`, `maxDepth`, `maxPages`, `domainScope`. Returns `jobId`. |
-| `GET`  | `/crawls/{jobId}`   | Job status: pages fetched / queued, error count. |
+| `POST` | `/crawls`           | Start a crawl (runs in the background). Body: `seedUrls`, `maxDepth` (≤10), `maxPages` (≤5000), `domainScope`. Returns `jobId` at once. Seeds pointing at localhost / private networks are rejected (400). |
+| `GET`  | `/crawls/{jobId}`   | Live status: pages fetched / queued / in flight, error count. A job is finished when queued and in-flight are both 0. |
+| `POST` | `/crawls/{jobId}/cancel` | Stop a running crawl (`202`; `409` if it already finished). |
+| `GET`  | `/crawls/{jobId}/pages?limit=&offset=` | The URLs crawled so far (read with plain JDBC). |
 | `GET`  | `/actuator/health`  | Liveness / readiness.                    |
 | `GET`  | `/h2-console`       | H2 web console (dev only). JDBC URL `jdbc:h2:mem:crawler`, user `sa`. |
 
@@ -64,7 +66,7 @@ curl -X POST http://localhost:8080/crawls \
 ## Build order
 
 1. **Core pipeline** – prove seed → fetch → clean text → persist, single-threaded. ✅
-2. Concurrency – frontier queue, virtual-thread workers, link feedback, termination detection, dedup.
+2. **Concurrency** – JDBC data layer, frontier queue, virtual-thread workers, link following level by level, termination detection, dedup, SSRF guard. ✅
 3. Politeness & resilience – per-domain rate limiter, robots.txt + sitemap, retry/backoff, circuit breaker.
 4. Content & API – boilerplate stripping, full REST surface, Postgres full-text search, dashboard.
 5. Special features – crawl graph endpoint + rendering; SimHash fingerprinting, snapshots, watch scheduler, webhook, diff view.

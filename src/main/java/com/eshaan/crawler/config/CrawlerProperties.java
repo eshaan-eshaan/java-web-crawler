@@ -4,25 +4,30 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Typed view of the {@code crawler.*} configuration keys.
+ * Typed view of the {@code crawler.*} configuration keys. Every value has a default,
+ * so the application starts with no {@code crawler.*} properties at all.
  */
 @ConfigurationProperties(prefix = "crawler")
-public record CrawlerProperties(Fetch fetch) {
+public record CrawlerProperties(@DefaultValue Fetch fetch, @DefaultValue Engine engine) {
 
-    public CrawlerProperties {
-        if (fetch == null) {
-            fetch = new Fetch(10_000, 15_000, defaultUserAgent());
-        }
-    }
-
+    /** How a single page is downloaded. */
     public record Fetch(
             @DefaultValue("10000") int connectTimeoutMs,
             @DefaultValue("15000") int requestTimeoutMs,
             @DefaultValue("EshaanCrawler/0.1 (Advanced Java project; +https://github.com/eshaan)")
-            String userAgent) {
+            String userAgent,
+            @DefaultValue("5") int maxRedirects) {
     }
 
-    private static String defaultUserAgent() {
-        return "EshaanCrawler/0.1 (Advanced Java project; +https://github.com/eshaan)";
+    /** How the concurrent crawl engine behaves. */
+    public record Engine(
+            /** Hard cap on simultaneous HTTP requests across all running jobs. */
+            @DefaultValue("50") int maxInFlight,
+            /** A job still running after this long is stopped. */
+            @DefaultValue("600") int jobMaxSeconds,
+            /** Outgoing links remembered per page (protects against link-farm pages). */
+            @DefaultValue("500") int maxLinksPerPage,
+            /** Let the crawler fetch loopback / private addresses. Off in production (SSRF guard). */
+            @DefaultValue("false") boolean allowPrivateAddresses) {
     }
 }

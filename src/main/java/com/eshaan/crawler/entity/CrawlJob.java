@@ -70,8 +70,8 @@ public class CrawlJob {
         this.createdAt = Instant.now();
     }
 
-    public void incrementErrorCount() {
-        this.errorCount++;
+    public void setErrorCount(int errorCount) {
+        this.errorCount = errorCount;
     }
 
     public Long getId() {

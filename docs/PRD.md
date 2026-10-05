@@ -135,9 +135,9 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-19 | Persist all entities via Spring Data JPA / Hibernate; PostgreSQL in production, H2 for local dev, switched by Spring profile. | M |
-| FR-20 | `POST /crawls` — start a job, return `jobId`. | M |
-| FR-21 | `GET /crawls/{jobId}` — status: pages fetched, pages queued, error count. | M |
+| FR-19 | Persist all entities; PostgreSQL in production, H2 for local dev, switched by Spring profile. **Hybrid persistence:** Hibernate/JPA owns the schema and `CrawlJob`; plain **JDBC** (`PageJdbcDao`) owns the crawl hot path — pages and links, written in one transaction per page with batch inserts. | M |
+| FR-20 | `POST /crawls` — start a job and return `jobId` immediately (the crawl runs in the background). Seeds must be public http(s) URLs. | M |
+| FR-21 | `GET /crawls/{jobId}` — status: pages fetched, pages queued, pages in flight, error count. `POST /crawls/{jobId}/cancel` stops a running job. `GET /crawls/{jobId}/pages` lists crawled URLs (paged). | M |
 | FR-22 | `GET /crawls/{jobId}/pages?query=` — full-text search over extracted content, ranked by relevance (Postgres `tsvector`/`tsquery`, not `LIKE`). | M |
 | FR-23 | `GET /pages/{id}` — full clean text of one page. | M |
 | FR-24 | `GET /crawls/{jobId}/graph` — nodes (pages) and edges (links) for the job, computed on demand from existing tables. | M |
@@ -296,7 +296,9 @@ Relationships: `CrawlJob 1—* Page`, `Page 1—* Link`, `WatchTarget 1—* Page
 | Method | Path | Request | Response |
 |---|---|---|---|
 | `POST` | `/crawls` | `{seedUrls[], maxDepth, maxPages, domainScope}` | `201 {jobId, status}` |
-| `GET` | `/crawls/{jobId}` | — | `{jobId, status, pagesFetched, pagesQueued, errorCount}` |
+| `GET` | `/crawls/{jobId}` | — | `{jobId, status, pagesFetched, pagesQueued, inFlight, errorCount}` |
+| `POST` | `/crawls/{jobId}/cancel` | — | `202 {jobId, result}` · `409` if not running · `404` if unknown |
+| `GET` | `/crawls/{jobId}/pages?limit=&offset=` | paging | `[{id, url, httpStatus, depth, fetchedAt}]` |
 | `GET` | `/crawls/{jobId}/pages?query=` | query string | ranked list of `{pageId, url, snippet, score}` |
 | `GET` | `/pages/{id}` | — | `{id, url, fetchedAt, httpStatus, cleanText}` |
 | `GET` | `/crawls/{jobId}/graph` | — | `{nodes:[{id,url,domain}], edges:[{source,target}]}` |
@@ -313,6 +315,10 @@ Relationships: `CrawlJob 1—* Page`, `Page 1—* Link`, `WatchTarget 1—* Page
 | Concurrency | Virtual threads, not a fixed platform-thread pool | I/O-bound work; removes the artificial thread ceiling. Rate limiter does the real pacing. |
 | In-flight cap | `Semaphore` on total concurrent requests | Cheap threads ≠ safe to open unlimited connections |
 | Termination | Track queue size + atomic in-flight count; done when both are 0 | The single hardest part of the concurrency design |
+| Persistence | **Hybrid:** JPA for the schema and `CrawlJob`; raw **JDBC** for pages + links | JDBC gives explicit transactions, batch inserts and SQLState-based duplicate detection on the hot path, and shows the JDBC API directly. JPA stays where object mapping is the better fit. Spring's `JdbcTemplate` is the production-friendly alternative. |
+| Crawl order | **Level-by-level (breadth-first)**: all pages 1 click away, then 2, … parallel inside a level | A free-running queue made depth timing-dependent (identical crawls returned 22–24 pages). Levels make `maxDepth` the true shortest path and results reproducible; cost: a slow page delays the next level. |
+| Termination | One counter, `pending = queued + in-flight`, finished at zero | Two separate numbers leave a gap between "taken off the queue" and "marked in flight". |
+| SSRF guard | `UrlGuard`: http/https only, block loopback/private/link-local/metadata addresses, re-checked on every redirect hop | A crawler fetches user-supplied URLs; without it the server can be aimed at internal services. Residual risk: DNS rebinding (see `UrlGuard` Javadoc). |
 | Frontier storage | In-memory `BlockingQueue` | Move to a DB-backed queue only if crash-resumability becomes a requirement |
 | Dedup | Database unique constraint on `(jobId, url)` | Simple and correct. A Bloom filter is the "how would this scale" answer, not built for v1 |
 | Fetching | JSoup + JDK `HttpClient` first | Playwright only as a documented single-site fallback; it fights the concurrency model |

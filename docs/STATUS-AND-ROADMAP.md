@@ -18,7 +18,7 @@
 | 1 | Core pipeline (single-threaded) | ✅ **Done** 2026-09-03 | `4e5bb54` — 3/3 tests green; live `POST /crawls` against example.com returned 201 + 1 page |
 | — | Swing demo prototype (login, control panel, results + CSV) | ✅ Done 2026-09-09 | `6b7b5fb`, `6515561` — run end-to-end, screenshots taken |
 | — | Documentation (README, PRD, explainer) | ✅ Done | `9297d14`, `b8849de` + two published pages |
-| 2 | Concurrency (frontier, virtual threads, termination) | ⬜ Not started | — |
+| 2 | Concurrency (JDBC layer, frontier, virtual threads, termination) | ✅ **Done** 2026-10-05 | 36/36 tests green; live crawl of a 30-page site: 24 pages in 6 of 6 identical runs, `maxPages` exact, SSRF guard refuses localhost / metadata / LAN seeds |
 | 3 | Politeness & resilience | ⬜ Not started | — |
 | 4 | Content, full API, search, dashboard, **deploy** | ⬜ Not started | — |
 | 5 | Crawl graph + Watchtower | ⬜ Not started | — |
@@ -67,7 +67,13 @@ Temurin JDK 21.0.12 installed machine-wide; Maven wrapper committed (no system M
 | D8 | Tooling | Preview launcher started the wrong project (`sanket-web`) | `preview_start` reads the parent folder's `.claude/launch.json`, not the sub-project's | Added a `crawler` entry to the parent config | n/a |
 | D9 | Swing | Typo `setФont` (Cyrillic Ф) in `LoginFrame` | keyboard/IME slip | Caught by compile, fixed before first commit | n/a |
 
-### 3.2 Known issues and gaps (open)
+### 3.2 Known issues and gaps
+
+> **Update 2026-10-05 — Milestone 2 closed K1, K2, K3, K5 and K11** (async `POST /crawls`, live `pagesQueued`/`inFlight`, `@Max` caps, `UrlGuard`, `Link` table). The rows below are kept for history; the rest are still open.
+>
+> **Found and fixed during M2 (D10):** with a single free-running queue, `maxDepth` depended on thread timing — identical crawls stored 22, 23 or 24 pages, because a page's depth was the length of whichever path found it first. Fixed by crawling level by level (breadth-first), guarded by a regression test that fails against the old behaviour. Trade-off: a slow page delays the next level.
+>
+> **New, open:** K15 — a job that is `RUNNING` when the app stops stays `RUNNING` in the database (the in-memory frontier is lost; a startup sweep should mark such jobs `FAILED`). K16 — `UrlGuard` resolves DNS separately from the HTTP client, so DNS rebinding can still slip a private address through; closing it means pinning the connection to the validated IP. K17 — non-HTML 2xx responses are stored as text until the M3 content-type check.
 
 Ordered by how much they matter for the next milestones.
 
