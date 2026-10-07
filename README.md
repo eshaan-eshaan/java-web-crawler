@@ -44,6 +44,27 @@ Two features push it past a typical student crawler:
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
+## Run against PostgreSQL (Docker)
+
+By default the app uses an in-memory H2 database (data is lost when it stops). To use a
+real, persistent PostgreSQL locally, start the container (Docker Desktop must be running):
+
+```bash
+docker compose up -d            # Postgres 16 on localhost:5434, database/user/password: crawler
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+SPRING_PROFILES_ACTIVE=postgres ./mvnw test       # the whole test suite, on Postgres
+docker compose stop             # stop it (data kept);  `docker compose down -v` also deletes the data
+```
+
+Look inside the database:
+
+```bash
+docker exec crawler-db psql -U crawler -d crawler -c "select count(*) from page;"
+```
+
+Port 5434 is used on purpose so it never clashes with other local Postgres containers.
+The credentials are throwaway dev values and the port is bound to `127.0.0.1` only.
+
 ## API (implemented so far)
 
 | Method | Path                | Purpose                                  |

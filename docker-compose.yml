@@ -1,0 +1,29 @@
+# Local PostgreSQL for development (the production database is a managed Postgres).
+#
+#   docker compose up -d          start it (creates the container the first time)
+#   docker compose stop           stop it, keep the data
+#   docker compose down           remove the container, keep the data (named volume)
+#   docker compose down -v        remove the container AND delete the data
+#
+# Host port 5434, not 5432: other local projects already use 5432 and 5433.
+# Bound to 127.0.0.1 only, because the password below is a throwaway dev credential.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: crawler-db
+    environment:
+      POSTGRES_USER: crawler
+      POSTGRES_PASSWORD: crawler
+      POSTGRES_DB: crawler
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - crawler-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crawler -d crawler"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  crawler-pgdata:
