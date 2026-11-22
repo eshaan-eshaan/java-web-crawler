@@ -18,7 +18,7 @@ Two features push it past a typical student crawler:
 | Framework    | Spring Boot 4.1.x, Spring Data JPA / Hibernate     |
 | HTTP fetch   | JDK `java.net.http.HttpClient` (no 3rd-party HTTP) |
 | HTML parsing | JSoup                                              |
-| Database     | H2 in-memory (dev) · PostgreSQL (prod)             |
+| Database     | PostgreSQL (Docker locally · managed in prod)      |
 | Build        | Maven (wrapper committed – no local Maven needed)  |
 
 > The spec named Spring Boot 3.x; 3.x is past end-of-life and start.spring.io no
@@ -28,42 +28,33 @@ Two features push it past a typical student crawler:
 ## Prerequisites
 
 - JDK 21 on `PATH` (or `JAVA_HOME` set). Verify with `java -version`.
+- **Docker Desktop, running.** PostgreSQL is the only database: the app connects to it, and the
+  tests start their own throwaway copy of it.
 
 ## Run
 
 ```bash
-# tests
-./mvnw test
-
-# app (http://localhost:8080), H2 dev profile
-./mvnw spring-boot:run
-
-# production profile (expects JDBC_DATABASE_URL / _USERNAME / _PASSWORD)
-./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+docker compose up -d            # start PostgreSQL 16 (container crawler-db, localhost:5434)
+./mvnw spring-boot:run          # the app, http://localhost:8080
+./mvnw test                     # the tests (each run starts its own temporary PostgreSQL)
+docker compose stop             # stop the database, data is kept
 ```
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
-## Run against PostgreSQL (Docker)
+## The database
 
-By default the app uses an in-memory H2 database (data is lost when it stops). To use a
-real, persistent PostgreSQL locally, start the container (Docker Desktop must be running):
+| | |
+|---|---|
+| **Development** | the Docker container `crawler-db` from `docker-compose.yml`: database / user / password `crawler`, host port **5434** (chosen so it never clashes with other local Postgres containers), bound to `127.0.0.1` only. Data lives in a Docker volume and survives restarts; `docker compose down -v` deletes it. |
+| **Tests** | a separate, temporary PostgreSQL container started by Testcontainers (`PostgresTestConfig`). It is empty at the start of every run and removed at the end, so tests never touch the development data. |
+| **Production** | a managed PostgreSQL (Render / Railway). Set `JDBC_DATABASE_URL`, `JDBC_DATABASE_USERNAME` and `JDBC_DATABASE_PASSWORD`; no code changes. |
 
-```bash
-docker compose up -d            # Postgres 16 on localhost:5434, database/user/password: crawler
-./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
-SPRING_PROFILES_ACTIVE=postgres ./mvnw test       # the whole test suite, on Postgres
-docker compose stop             # stop it (data kept);  `docker compose down -v` also deletes the data
-```
-
-Look inside the database:
+Look inside the development database:
 
 ```bash
 docker exec crawler-db psql -U crawler -d crawler -c "select count(*) from page;"
 ```
-
-Port 5434 is used on purpose so it never clashes with other local Postgres containers.
-The credentials are throwaway dev values and the port is bound to `127.0.0.1` only.
 
 ## API (implemented so far)
 
@@ -74,7 +65,6 @@ The credentials are throwaway dev values and the port is bound to `127.0.0.1` on
 | `POST` | `/crawls/{jobId}/cancel` | Stop a running crawl (`202`; `409` if it already finished). |
 | `GET`  | `/crawls/{jobId}/pages?limit=&offset=` | The URLs crawled so far (read with plain JDBC). |
 | `GET`  | `/actuator/health`  | Liveness / readiness.                    |
-| `GET`  | `/h2-console`       | H2 web console (dev only). JDBC URL `jdbc:h2:mem:crawler`, user `sa`. |
 
 Example:
 

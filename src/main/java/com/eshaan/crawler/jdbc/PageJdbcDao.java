@@ -40,7 +40,7 @@ public class PageJdbcDao {
 
     private static final Logger log = LoggerFactory.getLogger(PageJdbcDao.class);
 
-    /** SQLState for a unique-constraint violation (standard; same in H2 and PostgreSQL). */
+    /** SQLState for a unique-constraint violation (standard SQL code, defined by the SQL standard). */
     private static final String SQLSTATE_UNIQUE_VIOLATION = "23505";
 
     private static final String INSERT_PAGE =

@@ -135,7 +135,7 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-19 | Persist all entities; PostgreSQL in production, H2 for local dev, switched by Spring profile. **Hybrid persistence:** Hibernate/JPA owns the schema and `CrawlJob`; plain **JDBC** (`PageJdbcDao`) owns the crawl hot path — pages and links, written in one transaction per page with batch inserts. | M |
+| FR-19 | Persist all entities in **PostgreSQL only** — a Docker container for local development, a managed instance in production, a throwaway Testcontainers instance for tests (no H2; the same database everywhere). **Hybrid persistence:** Hibernate/JPA owns the schema and `CrawlJob`; plain **JDBC** (`PageJdbcDao`) owns the crawl hot path — pages and links, written in one transaction per page with batch inserts. | M |
 | FR-20 | `POST /crawls` — start a job and return `jobId` immediately (the crawl runs in the background). Seeds must be public http(s) URLs. | M |
 | FR-21 | `GET /crawls/{jobId}` — status: pages fetched, pages queued, pages in flight, error count. `POST /crawls/{jobId}/cancel` stops a running job. `GET /crawls/{jobId}/pages` lists crawled URLs (paged). | M |
 | FR-22 | `GET /crawls/{jobId}/pages?query=` — full-text search over extracted content, ranked by relevance (Postgres `tsvector`/`tsquery`, not `LIKE`). | M |
@@ -194,9 +194,9 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
 ### 6.4 Portability & deployment
 
 - Runs from a single `java -jar` fat jar; no external services required beyond a database.
-- Local dev needs only JDK 21 (H2 is in-memory, embedded).
+- Local dev needs JDK 21 and Docker Desktop (the database is a PostgreSQL container started with `docker compose up -d`).
 - Production: Render or Railway, with their managed PostgreSQL attached via `JDBC_DATABASE_URL`.
-- Config via Spring profiles: `default` (H2) and `postgres` (production).
+- Configuration via environment variables (`JDBC_DATABASE_URL`, `_USERNAME`, `_PASSWORD`, `PORT`); the defaults point at the local Docker database.
 
 ### 6.5 Observability
 
@@ -235,7 +235,7 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
             v
    +--------------------+
    |  Persistence       |   Hibernate / Spring Data JPA
-   |  (Postgres / H2)   |
+   |  PostgreSQL        |
    +--------------------+
             |
             v
@@ -315,6 +315,7 @@ Relationships: `CrawlJob 1—* Page`, `Page 1—* Link`, `WatchTarget 1—* Page
 | Concurrency | Virtual threads, not a fixed platform-thread pool | I/O-bound work; removes the artificial thread ceiling. Rate limiter does the real pacing. |
 | In-flight cap | `Semaphore` on total concurrent requests | Cheap threads ≠ safe to open unlimited connections |
 | Termination | Track queue size + atomic in-flight count; done when both are 0 | The single hardest part of the concurrency design |
+| Database | **PostgreSQL only** (Docker locally, managed in production, Testcontainers in tests) | Decided 2026-11-22: one database everywhere removes "works on H2, breaks on Postgres" surprises and unlocks Postgres full-text search (`tsvector`) in M4. Cost: Docker Desktop is required to run the app and the tests. An embedded H2 was used in M1–M2 and removed. |
 | Persistence | **Hybrid:** JPA for the schema and `CrawlJob`; raw **JDBC** for pages + links | JDBC gives explicit transactions, batch inserts and SQLState-based duplicate detection on the hot path, and shows the JDBC API directly. JPA stays where object mapping is the better fit. Spring's `JdbcTemplate` is the production-friendly alternative. |
 | Crawl order | **Level-by-level (breadth-first)**: all pages 1 click away, then 2, … parallel inside a level | A free-running queue made depth timing-dependent (identical crawls returned 22–24 pages). Levels make `maxDepth` the true shortest path and results reproducible; cost: a slow page delays the next level. |
 | Termination | One counter, `pending = queued + in-flight`, finished at zero | Two separate numbers leave a gap between "taken off the queue" and "marked in flight". |

@@ -1,9 +1,9 @@
 package com.eshaan.crawler;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+/** Smoke test: the whole application context starts (entities, JDBC, Spring wiring) on PostgreSQL. */
+@CrawlerIntegrationTest
 class CrawlerApplicationTests {
 
 	@Test

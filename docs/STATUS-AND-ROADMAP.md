@@ -38,7 +38,7 @@
 | Repositories | `CrawlJobRepository`, `PageRepository` | derived queries `countByCrawlJob`, `existsByCrawlJobAndUrl` |
 | Services | `FetchService` (JDK `HttpClient`), `ContentExtractorService` (JSoup), `CrawlOrchestrator` | orchestrator is thin; fetches seeds only, no link following (by design for M1) |
 | API | `CrawlController` — `POST /crawls`, `GET /crawls/{id}` | validation via `@Valid`; 404 on unknown id; 400 on empty seeds |
-| Config | `CrawlerProperties` (typed `crawler.*`), `HttpClientConfig` | profiles: `default` (H2 in-memory) and `postgres` |
+| Config | `CrawlerProperties` (typed `crawler.*`), `HttpClientConfig` | PostgreSQL only (H2 removed 2026-11-22); connection via `JDBC_DATABASE_*` env vars, defaults = the local Docker container |
 | Tests | `CrawlPipelineTests` ×2, `CrawlerApplicationTests` ×1 | hermetic — in-process `HttpServer`, no public network |
 
 ### 2.2 Swing prototype (`swing-prototype/`)
@@ -72,6 +72,8 @@ Temurin JDK 21.0.12 installed machine-wide; Maven wrapper committed (no system M
 > **Update 2026-10-05 — Milestone 2 closed K1, K2, K3, K5 and K11** (async `POST /crawls`, live `pagesQueued`/`inFlight`, `@Max` caps, `UrlGuard`, `Link` table). The rows below are kept for history; the rest are still open.
 >
 > **Found and fixed during M2 (D10):** with a single free-running queue, `maxDepth` depended on thread timing — identical crawls stored 22, 23 or 24 pages, because a page's depth was the length of whichever path found it first. Fixed by crawling level by level (breadth-first), guarded by a regression test that fails against the old behaviour. Trade-off: a slow page delays the next level.
+>
+> **Update 2026-11-22 — H2 removed; PostgreSQL only.** K7 (search untestable on H2) and S8's H2-console exposure no longer exist. Tests start a throwaway PostgreSQL through Testcontainers, so they need Docker Desktop but never touch the development data in `crawler-db` (earlier test runs had left 19 junk jobs in it). All 36 tests pass on it.
 >
 > **New, open:** K15 — a job that is `RUNNING` when the app stops stays `RUNNING` in the database (the in-memory frontier is lost; a startup sweep should mark such jobs `FAILED`). K16 — `UrlGuard` resolves DNS separately from the HTTP client, so DNS rebinding can still slip a private address through; closing it means pinning the connection to the validated IP. K17 — non-HTML 2xx responses are stored as text until the M3 content-type check.
 
@@ -109,8 +111,8 @@ A crawler is, by definition, a server that makes outbound requests to URLs suppl
 | S5 | **Unauthenticated mutating API.** Anyone with the URL can start crawls or register watches on the public instance. | `POST /crawls`, `POST /watch` | Medium | Simple shared API-key header via a filter for `POST`/`DELETE`; document as demo-grade; name Spring Security as the production route (M4) |
 | S6 | **Webhook abuse.** `notifyWebhookUrl` is a server-side POST to a user-chosen URL. | M5 | Medium | Same SSRF guard as S1; optionally allowlist `discord.com/api/webhooks/`; never include secrets in the payload |
 | S7 | **Search injection.** Building `tsquery` from user text. | M4 `?query=` | Medium | Use `websearch_to_tsquery(:q)` with a bound parameter; never concatenate |
-| S8 | **H2 console / actuator exposure.** | `/h2-console` (default profile only), `/actuator` | Low | Console already disabled in the `postgres` profile; actuator limited to `health,info` — keep it that way |
-| S9 | **Dependency CVEs.** Boot 4.1.1, JSoup 1.21.1, H2, Postgres driver, Hibernate 7. | build | Low–Medium over time | Enable Dependabot on GitHub; run `mvn org.owasp:dependency-check-maven:check` before the demo |
+| S8 | **H2 console / actuator exposure.** | `/actuator` (the H2 console was removed with H2) | Low | Actuator limited to `health,info` — keep it that way |
+| S9 | **Dependency CVEs.** Boot 4.1.1, JSoup 1.21.1, Postgres driver, Hibernate 7. | build | Low–Medium over time | Enable Dependabot on GitHub; run `mvn org.owasp:dependency-check-maven:check` before the demo |
 | S10 | **Log injection.** Raw URLs with `\n` in log lines. | logging | Low | Strip CR/LF from user-controlled strings before logging |
 | S11 | **Demo credentials in source** (`LoginFrame`). | Swing prototype | Low (prototype only) | State it in the demo; do not reuse the pattern in the web app |
 
@@ -154,7 +156,7 @@ Deliverable: a multi-page site crawled concurrently with correct termination —
 
 1. **Boilerplate stripping** — text-density heuristic per block (Readability-style): score `<p>`/`<article>`/`<main>` by link-text ratio and length; keep title + headings; fall back to body text.
 2. **Flyway** (fixes K8) — `V1__init.sql` for the schema; `ddl-auto=validate` in `postgres`.
-3. **Full-text search** — Postgres generated `tsvector` column on `page.clean_text` + GIN index (Flyway `V2`); `GET /crawls/{id}/pages?query=` via `websearch_to_tsquery` + `ts_rank`, paginated. H2 profile falls back to `LIKE` (fixes K7); search tests run on Testcontainers Postgres.
+3. **Full-text search** — Postgres generated `tsvector` column on `page.clean_text` + GIN index (Flyway `V2`); `GET /crawls/{id}/pages?query=` via `websearch_to_tsquery` + `ts_rank`, paginated. Search tests run on Testcontainers Postgres (K7 is moot now that H2 is gone).
 4. **`GET /pages/{id}`**, **`@ControllerAdvice`** error shape (fixes K10), **API-key filter** on mutating endpoints (S5).
 5. **Dashboard** — one static `index.html` + `fetch()` (decision: no Thymeleaf layer): start form, jobs table with 2 s polling, search box, page viewer. All rendering via `textContent` (S4).
 6. **Deploy** — `server.port=${PORT:8080}` (fixes K9); `SPRING_PROFILES_ACTIVE=postgres`; `JDBC_DATABASE_URL` from the host's Postgres add-on; build command `./mvnw -DskipTests package`, start `java -Xmx400m -jar target/*.jar`. Verify `/actuator/health` from the public URL. If the host sleeps idle instances, add an external 10-minute pinger before the demo.
@@ -275,7 +277,8 @@ Brief them with facts, not improvisation: five commits, three tests, Boot 4 devi
 # run tests
 ./mvnw test
 
-# run the backend (H2 profile) -> http://localhost:8080/actuator/health
+# start the database, then the backend -> http://localhost:8080/actuator/health
+docker compose up -d
 ./mvnw spring-boot:run
 
 # build the fat jar
