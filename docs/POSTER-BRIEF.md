@@ -12,11 +12,15 @@ Brief for the Claude Design canvas. Draft v1 · facts verified 2026-11-22 agains
 Copy its *structure* only — never its text, names, logo, colours or project content. The
 structure is spelled out in §2, so this brief works without the photo.
 
+**Built version (2026-11-22):** `docs/poster/poster.html` (editable page — click any text), `poster-A1.pdf`
+(print-ready, 841 × 594 mm) and `poster-preview.png`. This brief is kept in sync with it; if they ever
+differ, the built poster wins.
+
 ---
 
 ## 1. Deliverable
 
-- **One artboard**, A-series landscape (ratio 1.414 : 1). Design at **2400 × 1697 px** and treat it
+- **One artboard**, A-series landscape (ratio 1.414 : 1). Design at **2400 × 1695 px** and treat it
   as A1 (841 × 594 mm): 1 px ≈ 1 pt, and it scales cleanly down to A2 / A3.
 - **Everything is real, individually editable text.** No text baked into images. Icons are vector.
 - The user fills the placeholders in §6, tweaks wording in the canvas, then exports PNG / PDF.
@@ -40,12 +44,12 @@ structure is spelled out in §2, so this brief works without the photo.
 
 | Part | Spec |
 |---|---|
-| Margins / gutters | 40 px outer margin, 24 px between columns and between cards |
-| Columns | left ≈ 636, centre ≈ 1000, right ≈ 636 px; **column bottoms aligned** |
-| Header banner | ≈ 220 px, `navy-deep`; at its right end a few thin diagonal bands in `blue` (decoration only) |
-| Logo panel | white rounded panel at the banner's left holding a dashed placeholder box `[University logo]` |
-| Footer bar | ≈ 112 px, `navy-deep`, 6 px `teal-bright` accent bar on its left edge |
-| Card heights | left 26 / 26 / 26 / 16 % · centre 40 / 22 / 38 % · right 21 / 30 / 22 / 23 % of the column |
+| Margins / gutters | 32 px outer margin, 20 px between columns and between cards |
+| Columns | left 640, centre 1016, right 640 px (≈ 1,260 px tall); **column bottoms aligned** |
+| Header banner | ≈ 242 px, `navy-deep`, text centred; at its right end a few thin diagonal bands in `blue` (decoration only) |
+| Logo panel | white rounded panel at the banner's left (400 px) holding a dashed placeholder box `[University logo]` |
+| Footer bar | ≈ 88 px, `navy-deep`, 8 px `teal-bright` accent bar on its left edge; GitHub block 800 px wide |
+| Card heights | cards size to their content and share any leftover height equally, so every column ends on the same line |
 
 ## 3. Visual system (from UI/UX Pro Max)
 
@@ -77,25 +81,25 @@ dense poster; palette and fonts below come from the same design-system output.
 
 | Role | Font | Size / weight |
 |---|---|---|
-| Poster title | Crimson Pro | 140 · 700 · uppercase · +0.02 em, white |
-| Subtitle | Crimson Pro | 46 · 600, white |
-| Header info lines | Atkinson Hyperlegible | 24 · 400, white 90 % |
-| Card title (in navy bar) | Atkinson Hyperlegible | 30 · 700, white |
-| Body / bullets | Atkinson Hyperlegible | **20** · 400 · line-height 1.4 |
+| Poster title | Crimson Pro | 98 · 700 · uppercase · +0.03 em, white |
+| Subtitle | Crimson Pro | 40 · 600, white |
+| Header info lines | Atkinson Hyperlegible | 22 · 400, white 95 % |
+| Card title (in navy bar) | Atkinson Hyperlegible | 29 · 700, white |
+| Body / bullets | Atkinson Hyperlegible | **19.5** · 400 · line-height 1.38 |
 | Diagram labels | Atkinson Hyperlegible | 22 · 700 |
 | Captions, tile labels | Atkinson Hyperlegible | 18 · 400/700 |
 | Code tokens (endpoints, class names) | IBM Plex Mono | 18 · 500 |
 | Conclusion statement | Crimson Pro | 30 · 500, white |
 
-Minimum text size **18 px** (≈ 18 pt at A1). Scale: 18 · 20 · 22 · 24 · 30 · 46 · 140.
+Minimum text size **18 px** (≈ 18 pt at A1). Scale: 18 · 19.5 · 22 · 29 · 40 · 98.
 Fonts: `https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Crimson+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap`
 
 ### 3.3 Card anatomy, spacing, shape
 
-- Spacing on an 8-px rhythm: card padding 24, bullet gap 8, gutter 24.
-- **Card:** `card` fill, 1.5 px `border`, radius 14, clipped. **Header bar:** `navy`, 66 px tall, with a
-  44-px circular **icon badge** (`teal-tint` fill, 26-px `teal` icon) at the left and the title beside it.
-- **Bullets:** 8-px `navy` dot, 22-px indent, 8-px gap between bullets.
+- Spacing: card padding 14 / 20, bullet gap 7, gutter 20 (tightened from the first draft to fit the copy).
+- **Card:** `card` fill, 1.5 px `border`, radius 14. **Header bar:** `navy`, 58 px tall, with a
+  42-px circular **icon badge** (`teal-tint` fill, 25-px `teal` icon) at the left and the title beside it.
+- **Bullets:** 9-px `navy` dot, 24-px indent, 7-px gap between bullets; `text-wrap: pretty` avoids one-word last lines.
 - **Diagram box:** `teal-tint` fill, 2 px `teal-line` border, radius 10, label `navy` bold.
 - **Arrows:** `navy`, 2.5 px, filled heads. **Workflow step:** `muted` box with a 40-px `navy` numbered circle
   overlapping its top edge. **Tech tile:** `muted`, radius 12, 34-px `navy` icon above an 18-px label.
@@ -121,7 +125,7 @@ PostgreSQL logos (brand-asset rules) — use the generic glyph plus the text lab
 | **Built** | solid 2 px border | pill `BUILT` with a check icon, `navy` |
 | **Planned** | **dashed** 2 px border, white fill | pill `PLANNED` with a clock icon, `gold` text |
 
-Include a one-line legend in the Architecture card: `Solid = built · Dashed = planned`.
+The legend `Solid = built · Dashed = planned` sits at the right of the Architecture card's header bar.
 
 ---
 
@@ -169,9 +173,8 @@ Footnote: `Swing is the earlier GUI stage (simulated data); the web dashboard, g
 **Methodology / Workflow** — seven numbered steps, see §5.2.
 
 **Crawl Engine Logic** — mini diagram (§5.3) plus six bullets:
-- `pending = queued + in-flight`, counted before a task is queued.
-- A task retires only after it finishes, so `pending` never dips early.
-- Links wait for the next level: breadth-first, depth = shortest path.
+- `pending = queued + in-flight`: counted before a task is queued, retired only after it finishes.
+- Links wait for the next level: breadth-first, so depth = shortest path.
 - Seen-set and DB key `(job, url)` stop any page being stored twice.
 - A Semaphore caps live requests; virtual threads make waiting cheap.
 - `maxPages`, cancel and a time budget end a job cleanly.
@@ -186,21 +189,21 @@ Ribbon (`gold-tint`, navy bold): `Completion is detected by one counter, not by 
 - Frontier queue & concurrency
 - Fetching, parsing & URL safety
 - JDBC persistence (PostgreSQL)
-- *(small, `gold`, dashed underline — optional)* `Planned: politeness • search • graph • Watchtower`
 
 **Technology Stack** — 4 × 3 tiles, in this order:
 `Java 21` · `Swing` · `JDBC` · `PostgreSQL 16` / `Spring Boot 4.1.1` · `HikariCP` · `JSoup` · `HttpClient` / `Docker` · `Hibernate / JPA` · `JUnit 5` · `Testcontainers`
 
 **Implementation Highlights / Outcomes**
-- Virtual-thread engine with a 50-request in-flight cap.
+- Virtual-thread engine, 50-request in-flight cap.
 - Reproducible crawls: same 24 pages in 6 of 6 runs.
 - Atomic JDBC saves: page + links commit or roll back.
 - SSRF guard blocks localhost and private addresses.
 - 36 tests; integration runs on throwaway PostgreSQL.
-- *(optional — drop first if tight)* `API codes: 201 Started · 202 Cancelling · 400 Unsafe URL · 404 Unknown job · 409 Not running`
+
+(An "API codes: 201 · 202 · 400 · 404 · 409" line was dropped from the built poster for space; add it back if there is room.)
 
 **Challenges & Future Scope**
-- Challenge: deciding when a crawl is finished while workers keep adding new links.
+- Challenge: knowing when a crawl is finished while workers keep adding new links.
 - Challenge: depth varied with thread timing; fixed with breadth-first levels.
 - Next: robots.txt, rate limits, retries, dashboard.
 - Future: Watchtower alerts and a distributed frontier.
@@ -221,30 +224,34 @@ Ribbon (`gold-tint`, navy bold): `Completion is detected by one counter, not by 
 | # | Node (bold) + sub-label (mono, `ink-2`) | State |
 |---|---|---|
 | 1a | **Java Swing Desktop Prototype** · login · control panel · results + CSV | Built, solid |
-| 1b | **Web Dashboard + Crawl Graph** · search · graph view | Planned, dashed |
+| 1b | **Web Dashboard + Graph** · search · link-graph view | Planned, dashed |
 | 2 | **Spring Boot 4.1.1 REST API** · Bean Validation · 5 endpoints · async job start | Built |
 | 3 | **Java 21 Crawl Engine** · CrawlOrchestrator · FrontierQueue · Virtual-Thread Workers · PageProcessor · UrlGuard | Built |
 | 3a | beside node 3, two-way arrow labelled `HttpClient + JSoup`: **Public Websites** · HTTP / HTTPS | Built |
-| 3b | slim strip under node 3: **Politeness & Resilience** · robots.txt · rate limiter · retry · circuit breaker | Planned, dashed |
+| 3b | full-width strip under the engine row: **Politeness & Resilience** · robots.txt · rate limiter · retry · circuit breaker | Planned, dashed |
 | 4 | **JDBC Data Layer · HikariCP** · PageJdbcDao: transactions · batch inserts · SQLState | Built |
 | 5 | **PostgreSQL 16 (Docker)** · jobs · pages · links — Hibernate creates the schema | Built |
 
 Nodes 1a and 1b sit side by side and both feed node 2. Everything else is a single vertical stack.
+**Label every arrow:** `REST · JSON` (1 → 2), `starts job` (2 → 3), `HttpClient + JSoup` (3 ↔ 3a),
+`JDBC` (3 → 4), `SQL` (4 → 5).
 
 ### 5.2 Workflow — seven boxes in one row (numbered circles 1–7, small chevrons between)
 
 1. User submits seeds, depth and page limit
-2. API validates; UrlGuard blocks unsafe URLs
-3. Frontier queues URLs; seen-set skips repeats
+2. API validates; UrlGuard checks every URL
+3. Frontier queues URLs; skips repeats
 4. Virtual threads fetch pages in parallel
 5. JSoup extracts text and new links
 6. One JDBC transaction saves page + links
-7. Job ends at queued + in-flight = 0
+7. Job ends when nothing is queued or running
 
 ### 5.3 Engine-logic mini diagram (left third of the card, bullets on the right two thirds)
 
-`Seed URLs` → `Frontier · BFS levels` → three stacked outputs, each with its icon:
-`Virtual-thread worker` · `Semaphore · max 50` · `Seen-set + DB key`.
+A vertical chain of five boxes, each with its icon, in the order the code runs them:
+`Seed URLs` → `Seen-set (+ DB key)` → `Frontier · BFS levels` → `Semaphore · max 50` → `Virtual-thread worker`
+(the last one filled `teal`). A `teal` return arrow runs up the right side from the worker back into the
+Seen-set box, labelled `new links` — this loop is the producer–consumer mechanism the whole design rests on.
 
 ---
 
@@ -260,10 +267,11 @@ Nodes 1a and 1b sit side by side and both feed node 2. Everything else is a sing
 
 ## 7. Fit budget and overflow rules
 
-- Column content height ≈ **1,237 px** (1697 − 40 − 220 − 24 − 24 − 112 − 40).
-- At 20 px a left/right column line holds ≈ 56 characters, the centre ≈ 90.
-- If a card overflows: 1) drop lines marked *optional*, 2) reduce body 20 → 19 px, 3) tighten card padding
-  24 → 20. **Never below 18 px; never cut a workflow step; never change a fact.**
+- Column content height ≈ **1,260 px** (1695 − 32 − 242 − 20 − 20 − 88 − 32).
+- At 19.5 px a left/right column line holds ≈ 55 characters, the centre ≈ 90.
+- If a card overflows: 1) drop lines marked *optional*, 2) reduce body 19.5 → 19 px, 3) tighten card padding.
+  **Never below 18 px; never cut a workflow step; never change a fact.** (The built poster has ≈ 20 px to spare
+  in the centre column — it is the tightest.)
 
 ## 8. Acceptance checklist
 

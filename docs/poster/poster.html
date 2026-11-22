@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Web Crawler Poster</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Crimson+Pro:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* =====================================================================
+   Java Web Crawler - academic poster, A1 landscape (841 x 594 mm).
+   Artboard is 2400 x 1695 px  =>  1 px ~ 1 pt at A1.
+   Palette / type / spacing follow docs/POSTER-BRIEF.md (UI/UX Pro Max).
+   Every text element has class "ed" and is editable in the browser.
+   ===================================================================== */
+:root{
+  --navy:#1E3A5F; --navy-deep:#142A47;
+  --teal:#0F766E; --teal-line:#2A9D8F; --teal-tint:#E3F3F1; --teal-bright:#14B8A6;
+  --blue:#2563EB; --gold:#A16207; --gold-tint:#FBF1DA; --gold-line:#E2C27A;
+  --ink:#0F172A; --ink2:#475569; --muted:#E9EEF5; --bg:#F8FAFC; --card:#FFFFFF; --border:#CBD5E1;
+  --sdg4:#FBE4E7; --sdg9:#FDE8D8; --sdg16:#DCEBF5;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-head:"Crimson Pro",Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --s:1;
+}
+*{box-sizing:border-box}
+html{overflow-y:scroll;background:#D9E1EC}
+body{margin:0;background:#D9E1EC;color:var(--ink);font-family:var(--f-body)}
+
+/* ---------- screen chrome (not printed) ---------- */
+.tb{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px 20px;background:#fff;border-bottom:1px solid var(--border);font-size:14px;line-height:1.35;color:var(--ink2)}
+.tb strong{color:var(--ink)}
+.tb-r{display:flex;gap:8px;flex:none}
+.tb button{font:700 13px var(--f-body);padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer}
+.tb button:hover{background:var(--muted)}
+.tb button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tb .pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.tb .pri:hover{background:var(--navy-deep)}
+.stage{padding:20px 20px 48px}
+.sheet{width:calc(2400px * var(--s));height:calc(1695px * var(--s));margin:0 auto;overflow:hidden;
+  background:var(--bg);box-shadow:0 12px 40px rgba(20,42,71,.28)}
+html.bare{overflow:hidden}
+html.bare .tb{display:none}
+html.bare .stage{padding:0}
+html.bare .sheet{box-shadow:none}
+
+/* ---------- editing affordances ---------- */
+.ed{outline:none;border-radius:4px}
+.ed:hover{background:rgba(37,99,235,.07);cursor:text}
+.ed:focus{background:rgba(37,99,235,.10);box-shadow:0 0 0 3px rgba(37,99,235,.55)}
+.banner .ed:hover,.ftr .ed:hover,.chd .ed:hover{background:rgba(255,255,255,.12)}
+.banner .ed:focus,.ftr .ed:focus,.chd .ed:focus{background:rgba(255,255,255,.16);box-shadow:0 0 0 3px rgba(255,255,255,.75)}
+.ph{background:rgba(245,158,11,.24);border-radius:4px;padding:0 4px;box-shadow:inset 0 -2px 0 rgba(245,158,11,.8)}
+.banner .ph,.ftr .ph{background:rgba(251,191,36,.30)}
+
+/* ---------- icons ---------- */
+.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+
+/* ---------- poster ---------- */
+.poster{width:2400px;height:1695px;transform:scale(var(--s));transform-origin:0 0;background:var(--bg);
+  padding:32px;display:flex;flex-direction:column;gap:20px;font-size:19.5px;line-height:1.38;color:var(--ink);text-wrap:pretty}
+
+/* header */
+.hdr{flex:none;display:grid;grid-template-columns:400px 1fr;gap:20px;min-height:224px}
+.logo-card{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:18px;display:flex}
+.logo-box{flex:1;border:3px dashed var(--teal-line);border-radius:12px;display:flex;align-items:center;justify-content:center;
+  text-align:center;color:var(--teal);font:700 24px/1.25 var(--f-body);cursor:pointer;overflow:hidden;padding:10px}
+.logo-box img{display:none;max-width:100%;max-height:100%;object-fit:contain}
+.logo-box.has{border-color:transparent}
+.logo-box.has img{display:block}
+.logo-box.has .logo-t{display:none}
+.banner{position:relative;overflow:hidden;border-radius:18px;background:var(--navy-deep);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 300px 12px 120px}
+.stripes{position:absolute;top:0;right:0;width:520px;height:100%;pointer-events:none}
+.stripes i{position:absolute;top:-30px;bottom:-30px;background:var(--blue);transform:skewX(-28deg)}
+.stripes i:nth-child(1){right:250px;width:34px;opacity:.5}
+.stripes i:nth-child(2){right:170px;width:26px;opacity:.85}
+.stripes i:nth-child(3){right:70px;width:72px;opacity:.32}
+h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:uppercase}
+.h-sub{margin:4px 0 0;font:600 40px/1.15 var(--f-head)}
+.h-line{margin:6px 0 0;font:400 22px/1.3 var(--f-body);opacity:.95}
+
+/* columns + cards */
+.cols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:640px 1016px 640px;grid-template-rows:minmax(0,1fr);gap:20px}
+.col{display:flex;flex-direction:column;gap:20px;min-height:0}
+.card{flex:1 0 auto;display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--border);border-radius:14px}
+.chd{flex:none;display:flex;align-items:center;gap:12px;height:58px;padding:0 16px;background:var(--navy);color:#fff;border-radius:12px 12px 0 0}
+.badge{flex:none;width:42px;height:42px;border-radius:50%;background:var(--teal-tint);color:var(--teal);display:grid;place-items:center;font-size:25px}
+.chd h2{margin:0;font:700 29px/1.1 var(--f-body)}
+.cbd{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 20px 16px}
+.bl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.bl li{position:relative;padding-left:24px}
+.bl li::before{content:"";position:absolute;left:4px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--navy)}
+.k{font:500 .9em var(--f-mono);color:var(--navy);background:var(--muted);padding:0 5px;border-radius:4px}
+
+/* SDG tiles */
+.sdg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sdg>div{border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--navy);gap:2px}
+.sdg b{font:700 27px/1.1 var(--f-body)}
+.sdg span{font:700 19px/1.2 var(--f-body)}
+.s4{background:var(--sdg4)} .s9{background:var(--sdg9)} .s16{background:var(--sdg16)}
+
+/* tags + nodes (architecture) */
+.tag{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 7px;border-radius:999px;border:1.5px solid;
+  font:700 18px/1 var(--f-body);letter-spacing:.04em;background:#fff;white-space:nowrap}
+.tag .ic{font-size:18px}
+.tag.built{color:var(--navy);border-color:var(--navy)}
+.tag.planned{color:var(--gold);border-color:var(--gold)}
+.arch{display:flex;flex-direction:column;justify-content:center;gap:0;padding-top:12px;padding-bottom:12px}
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.node{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 14px;border-radius:10px;
+  background:var(--teal-tint);border:2px solid var(--teal-line)}
+.node.planned,.strip{background:#fff;border:2px dashed var(--gold-line)}
+.nl{font:700 22px/1.15 var(--f-body);color:var(--navy)}
+.ns{font:400 18px/1.25 var(--f-body);color:var(--ink2);margin-top:2px}
+.arr{display:flex;align-items:center;justify-content:center;gap:8px;height:22px;color:var(--navy)}
+.arr .ic{font-size:18px}
+.al{font:500 18px/1 var(--f-mono);color:var(--ink2)}
+.eng{display:grid;grid-template-columns:1fr 150px 224px;align-items:stretch}
+.lk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--navy);text-align:center;padding:0 6px}
+.lk .ic{font-size:26px}
+.lk .al{line-height:1.15}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:6px 14px;border-radius:10px;
+  border:2px dashed var(--gold-line);background:#fff}
+.strip .nl{font-size:21px}
+.chd .lg{margin-left:auto;display:flex;gap:22px;font:400 18px/1 var(--f-body);color:#fff}
+.chd .lg>span{display:inline-flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:30px;height:16px;border-radius:4px;border:2px solid var(--teal-line);background:var(--teal-tint)}
+.sw.d{border:2px dashed var(--gold-line);background:#fff}
+.chd .sw.d{background:transparent;border-color:#EBC66B}
+.fn{margin:8px 0 0;text-align:center;font-size:18px;color:var(--ink2)}
+
+/* workflow */
+.wf{list-style:none;margin:0;padding:12px 0 0;display:grid;grid-template-columns:repeat(7,1fr);gap:16px}
+.wf li{position:relative;background:var(--muted);border-radius:10px;padding:26px 8px 12px;text-align:center;font-size:18px;line-height:1.25;text-wrap:balance}
+.wf .n{position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;background:var(--navy);
+  color:#fff;font:700 20px/36px var(--f-body);text-align:center;border:3px solid var(--card);box-sizing:content-box;margin-left:-3px;margin-top:-3px}
+.wf li:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:8px;height:8px;border-top:3px solid var(--navy);border-right:3px solid var(--navy);transform:translateY(-50%) rotate(45deg)}
+
+/* engine logic */
+.eng2{display:flex;gap:24px;align-items:center}
+.mini{position:relative;flex:none;width:360px;height:262px}
+.mn{position:absolute;left:0;width:290px;height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;
+  background:var(--teal-tint);border:2px solid var(--teal-line);font:700 20px/1.1 var(--f-body);color:var(--navy)}
+.mn .ic{font-size:23px;color:var(--teal)}
+.mn.hot{background:var(--teal);border-color:var(--teal);color:#fff}
+.mn.hot .ic{color:#fff}
+.ma{position:absolute;left:135px;font-size:20px;color:var(--navy)}
+.loop{position:absolute;left:0;top:0;color:var(--teal);pointer-events:none}
+.ml{position:absolute;left:313px;top:104px;height:110px;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;
+  font:700 18px/1.2 var(--f-body);color:var(--teal)}
+.eng2 .bl{flex:1}
+.ribbon{margin-top:10px;background:var(--gold-tint);border:1.5px solid var(--gold-line);border-radius:10px;padding:6px 16px;text-align:center;
+  font:700 22px/1.25 var(--f-body);color:var(--navy)}
+
+/* tech stack */
+.tiles{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:10px}
+.tile{background:var(--muted);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:6px 4px;text-align:center;font:700 18px/1.15 var(--f-body);color:var(--ink)}
+.tile .ic{font-size:34px;color:var(--navy)}
+
+/* footer */
+.ftr{flex:none;display:grid;grid-template-columns:1fr 800px;border-radius:14px;overflow:hidden;background:var(--navy-deep);color:#fff;min-height:88px}
+.ftr-l{border-left:8px solid var(--teal-bright);padding:10px 28px;display:flex;align-items:center}
+.ftr-l p{margin:0;font:500 27px/1.25 var(--f-head)}
+.ftr-l b{font-weight:700}
+.ftr-r{border-left:2px solid rgba(255,255,255,.25);padding:10px 26px;display:flex;align-items:center;gap:16px}
+.ftr-r .ic{font-size:40px}
+.g1{font:700 23px/1.2 var(--f-body);white-space:nowrap}
+.g2{font:400 18px/1.25 var(--f-body);opacity:.92;margin-top:2px}
+
+/* ---------- print: A1 landscape ---------- */
+@page{size:841mm 594mm;margin:0}
+@media print{
+  html,body{background:#fff !important;overflow:visible !important}
+  .tb{display:none !important}
+  .stage{padding:0 !important}
+  .sheet{width:841mm !important;height:594mm !important;margin:0 !important;box-shadow:none !important;overflow:hidden !important}
+  .poster{transform:scale(1.3244) !important;transform-origin:0 0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ed:hover,.ed:focus{background:none !important;box-shadow:none !important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+
+<!-- Lucide-style icon sprite (stroke 1.75, 24px grid) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+<symbol id="i-workflow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+<symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+<symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4M6 4v4M2 8h20"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+<symbol id="i-waypoints" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/></symbol>
+<symbol id="i-filecode" viewBox="0 0 24 24"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+<symbol id="i-lr" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+<symbol id="i-container" viewBox="0 0 24 24"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><path d="M15 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3M21 15H3"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7M7 16h10"/></symbol>
+<symbol id="i-pkg" viewBox="0 0 24 24"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+</defs>
+</svg>
+
+<div class="tb" role="toolbar" aria-label="Poster tools">
+  <div><strong>Java Web Crawler</strong> &middot; A1 landscape poster (841 &times; 594 mm) &nbsp;&middot;&nbsp; Click any text to edit it (edits save in this browser) &nbsp;&middot;&nbsp; click the logo box to add your logo</div>
+  <div class="tb-r">
+    <button type="button" id="bFit">Fit to screen</button>
+    <button type="button" id="b100">Actual size</button>
+    <button type="button" id="bPrint" class="pri">Print / Save as PDF</button>
+    <button type="button" id="bReset">Reset my edits</button>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+<div class="sheet">
+<article class="poster" id="poster">
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="hdr">
+    <div class="logo-card">
+      <label class="logo-box" id="logoBox" for="logoFile" tabindex="0" role="button" title="Click to add your university logo">
+        <span class="logo-t">[University logo]</span>
+        <img id="logoImg" alt="University logo">
+      </label>
+      <input type="file" id="logoFile" accept="image/*" hidden>
+    </div>
+    <div class="banner">
+      <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1 class="ed">Java Web Crawler</h1>
+      <p class="h-sub ed">Concurrent Web Crawler &amp; Content Extractor</p>
+      <p class="h-line ed">Advanced Java Project &bull; <span class="ph">[University / College name]</span> &bull; B.Tech <span class="ph">[Branch]</span>, Semester <span class="ph">[N]</span> &bull; AY 2026-27</p>
+      <p class="h-line ed">Team: Eshaan <span class="ph">[Surname]</span> (<span class="ph">[Roll No.]</span>) &bull; <span class="ph">[Teammate 2]</span> (<span class="ph">[Roll No.]</span>) &bull; <span class="ph">[Teammate 3]</span> (<span class="ph">[Roll No.]</span>) &nbsp;|&nbsp; Guide: <span class="ph">[Faculty name]</span></p>
+    </div>
+  </header>
+
+  <main class="cols">
+
+    <!-- ============================ LEFT ============================ -->
+    <section class="col">
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span><h2 class="ed">Problem Statement</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">Useful web data is scattered over thousands of pages; collecting it by hand is slow.</li>
+          <li class="ed">A one-page-at-a-time crawler idles on the network and can't tell when work is done.</li>
+          <li class="ed">Careless crawlers revisit pages, loop forever, or reach private networks (SSRF).</li>
+          <li class="ed">A concurrent, bounded and safe crawler with reliable storage is needed.</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><h2 class="ed">Objectives</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">Crawl concurrently from seed URLs within depth, page and domain limits.</li>
+          <li class="ed">Detect completion correctly while workers keep adding new links.</li>
+          <li class="ed">Save pages and links atomically in PostgreSQL with JDBC transactions.</li>
+          <li class="ed">Block unsafe URLs now; add robots.txt, rate limits and retries next.</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><h2 class="ed">Real-World Applications</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">Search indexes and research datasets built from public websites.</li>
+          <li class="ed">Tracking prices, news and policy pages for real content changes.</li>
+          <li class="ed">Site audits: structure, broken links, SEO and accessibility checks.</li>
+          <li class="ed">Gathering open course material and documentation for offline study.</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg></span><h2 class="ed">SDG Relevance</h2></div>
+        <div class="cbd"><div class="sdg">
+          <div class="s4"><b class="ed">SDG 4</b><span class="ed">Quality Education</span></div>
+          <div class="s9"><b class="ed">SDG 9</b><span class="ed">Industry, Innovation &amp; Infrastructure</span></div>
+          <div class="s16"><b class="ed">SDG 16</b><span class="ed">Peace, Justice &amp; Strong Institutions</span></div>
+        </div></div>
+      </section>
+
+    </section>
+
+    <!-- ============================ CENTRE ============================ -->
+    <section class="col">
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><h2 class="ed">System Architecture</h2>
+          <div class="lg"><span><i class="sw"></i><span class="ed">Solid = built</span></span><span><i class="sw d"></i><span class="ed">Dashed = planned</span></span></div></div>
+        <div class="cbd arch">
+          <div class="arow">
+            <div class="node"><div><div class="nl ed">Java Swing Desktop Prototype</div><div class="ns ed">login &middot; control panel &middot; results + CSV</div></div>
+              <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
+            <div class="node planned"><div><div class="nl ed">Web Dashboard + Graph</div><div class="ns ed">search &middot; link-graph view</div></div>
+              <span class="tag planned"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span class="ed">PLANNED</span></span></div>
+          </div>
+          <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">REST &middot; JSON</span></div>
+          <div class="node"><div><span class="nl ed">Spring Boot 4.1.1 REST API</span> <span class="ns ed">&nbsp;Bean Validation &middot; 5 endpoints &middot; async job start</span></div>
+            <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
+          <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">starts job</span></div>
+          <div class="eng">
+            <div class="node"><div><div class="nl ed">Java 21 Crawl Engine</div><div class="ns ed">CrawlOrchestrator &middot; FrontierQueue &middot; virtual-thread workers &middot; PageProcessor &middot; UrlGuard</div></div>
+              <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
+            <div class="lk"><span class="al ed">HttpClient + JSoup</span><svg class="ic" aria-hidden="true"><use href="#i-lr"/></svg></div>
+            <div class="node"><div><div class="nl ed">Public Websites</div><div class="ns ed">HTTP / HTTPS</div></div></div>
+          </div>
+          <div class="strip"><div><span class="nl ed">Politeness &amp; Resilience</span> <span class="ns ed">&nbsp;robots.txt &middot; rate limiter &middot; retry &middot; circuit breaker</span></div>
+            <span class="tag planned"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span class="ed">PLANNED</span></span></div>
+          <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">JDBC</span></div>
+          <div class="node"><div><span class="nl ed">JDBC Data Layer &middot; HikariCP</span> <span class="ns ed">&nbsp;PageJdbcDao: transactions &middot; batch inserts &middot; SQLState</span></div>
+            <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
+          <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">SQL</span></div>
+          <div class="node"><div><span class="nl ed">PostgreSQL 16 (Docker)</span> <span class="ns ed">&nbsp;jobs &middot; pages &middot; links &middot; Hibernate creates the schema</span></div>
+            <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
+          <p class="fn ed">Swing is the earlier GUI stage (simulated data); the web dashboard, graph and Watchtower are planned.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-workflow"/></svg></span><h2 class="ed">Methodology / Workflow</h2></div>
+        <div class="cbd">
+          <ol class="wf">
+            <li><span class="n">1</span><span class="ed">User submits seeds, depth and page limit</span></li>
+            <li><span class="n">2</span><span class="ed">API validates; UrlGuard checks every URL</span></li>
+            <li><span class="n">3</span><span class="ed">Frontier queues URLs; skips repeats</span></li>
+            <li><span class="n">4</span><span class="ed">Virtual threads fetch pages in parallel</span></li>
+            <li><span class="n">5</span><span class="ed">JSoup extracts text and new links</span></li>
+            <li><span class="n">6</span><span class="ed">One JDBC transaction saves page + links</span></li>
+            <li><span class="n">7</span><span class="ed">Job ends when nothing is queued or running</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg></span><h2 class="ed">Crawl Engine Logic</h2></div>
+        <div class="cbd">
+          <div class="eng2">
+            <div class="mini">
+              <div class="mn" style="top:0"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span class="ed">Seed URLs</span></div>
+              <svg class="ic ma" style="top:37px" aria-hidden="true"><use href="#i-down"/></svg>
+              <div class="mn" style="top:56px"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span class="ed">Seen-set (+ DB key)</span></div>
+              <svg class="ic ma" style="top:93px" aria-hidden="true"><use href="#i-down"/></svg>
+              <div class="mn" style="top:112px"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span class="ed">Frontier &middot; BFS levels</span></div>
+              <svg class="ic ma" style="top:149px" aria-hidden="true"><use href="#i-down"/></svg>
+              <div class="mn" style="top:168px"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg><span class="ed">Semaphore &middot; max 50</span></div>
+              <svg class="ic ma" style="top:205px" aria-hidden="true"><use href="#i-down"/></svg>
+              <div class="mn hot" style="top:224px"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><span class="ed">Virtual-thread worker</span></div>
+              <svg class="loop" width="360" height="262" viewBox="0 0 360 262" aria-hidden="true"><defs><marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M290 243H308V75H294" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#mk)"/></svg>
+              <div class="ml ed">new links</div>
+            </div>
+            <ul class="bl">
+              <li class="ed"><span class="k">pending = queued + in-flight</span>: counted before a task is queued, retired only after it finishes.</li>
+              <li class="ed">Links wait for the next level: breadth-first, so depth = shortest path.</li>
+              <li class="ed">Seen-set and DB key <span class="k">(job, url)</span> stop any page being stored twice.</li>
+              <li class="ed">A Semaphore caps live requests; virtual threads make waiting cheap.</li>
+              <li class="ed"><span class="k">maxPages</span>, cancel and a time budget end a job cleanly.</li>
+            </ul>
+          </div>
+          <div class="ribbon ed">Completion is detected by one counter, not by an empty queue.</div>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ============================ RIGHT ============================ -->
+    <section class="col">
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><h2 class="ed">Core Modules</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">REST API &amp; validation</li>
+          <li class="ed">Crawl orchestration &amp; job lifecycle</li>
+          <li class="ed">Frontier queue &amp; concurrency</li>
+          <li class="ed">Fetching, parsing &amp; URL safety</li>
+          <li class="ed">JDBC persistence (PostgreSQL)</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg></span><h2 class="ed">Technology Stack</h2></div>
+        <div class="cbd"><div class="tiles">
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-coffee"/></svg><span class="ed">Java 21</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-window"/></svg><span class="ed">Swing</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><span class="ed">JDBC</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-db"/></svg><span class="ed">PostgreSQL 16</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sprout"/></svg><span class="ed">Spring Boot 4.1.1</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-waypoints"/></svg><span class="ed">HikariCP</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-filecode"/></svg><span class="ed">JSoup</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-lr"/></svg><span class="ed">HttpClient</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-container"/></svg><span class="ed">Docker</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span class="ed">Hibernate / JPA</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg><span class="ed">JUnit 5</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pkg"/></svg><span class="ed">Testcontainers</span></div>
+        </div></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><h2 class="ed">Implementation Highlights / Outcomes</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">Virtual-thread engine, 50-request in-flight cap.</li>
+          <li class="ed">Reproducible crawls: same 24 pages in 6 of 6 runs.</li>
+          <li class="ed">Atomic JDBC saves: page + links commit or roll back.</li>
+          <li class="ed">SSRF guard blocks localhost and private addresses.</li>
+          <li class="ed">36 tests; integration runs on throwaway PostgreSQL.</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg></span><h2 class="ed">Challenges &amp; Future Scope</h2></div>
+        <div class="cbd"><ul class="bl">
+          <li class="ed">Challenge: knowing when a crawl is finished while workers keep adding new links.</li>
+          <li class="ed">Challenge: depth varied with thread timing; fixed with breadth-first levels.</li>
+          <li class="ed">Next: robots.txt, rate limits, retries, search, dashboard.</li>
+          <li class="ed">Future: Watchtower change alerts; distributed frontier.</li>
+        </ul></div>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="ftr">
+    <div class="ftr-l"><p class="ed"><b>Conclusion:</b> Java Web Crawler turns core Advanced Java ideas &mdash; JDBC transactions, concurrency and REST &mdash; into a working, safe, tested crawler ready to grow into a polite, searchable, change-watching platform.</p></div>
+    <div class="ftr-r">
+      <svg class="ic" aria-hidden="true"><use href="#i-branch"/></svg>
+      <div><div class="g1 ed">GitHub: github.com/<span class="ph">[your-username]</span>/java-web-crawler</div>
+        <div class="g2 ed">Scientific poster summary of the Java Web Crawler project.</div></div>
+    </div>
+  </footer>
+
+</article>
+</div>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, stage=document.getElementById('stage');
+  var EDK='crawler-poster-edits-v1', LGK='crawler-poster-logo-v1', mode='fit';
+  var eds=[].slice.call(document.querySelectorAll('.ed'));
+  if(/[?&]bare\b/.test(location.search)) root.classList.add('bare');
+
+  function fit(){
+    var pad=root.classList.contains('bare')?0:40;
+    var s=mode==='fit'?Math.max(0.2,(stage.clientWidth-pad)/2400):1;
+    root.style.setProperty('--s',s.toFixed(4));
+  }
+
+  // make every text element editable (plain text only), Enter just finishes the edit
+  eds.forEach(function(el){
+    el.setAttribute('contenteditable','plaintext-only');
+    el.setAttribute('spellcheck','false');
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } });
+  });
+
+  // restore + autosave (per browser)
+  try{
+    var d=JSON.parse(localStorage.getItem(EDK)||'null');
+    if(d && d.length===eds.length){ eds.forEach(function(el,i){ if(typeof d[i]==='string') el.innerHTML=d[i]; }); }
+  }catch(e){}
+  var t;
+  document.addEventListener('input',function(){
+    clearTimeout(t);
+    t=setTimeout(function(){ try{ localStorage.setItem(EDK,JSON.stringify(eds.map(function(el){return el.innerHTML;}))); }catch(e){} },400);
+  });
+
+  // logo: click the box, pick an image, it is stored in this browser
+  var lf=document.getElementById('logoFile'), li=document.getElementById('logoImg'), lb=document.getElementById('logoBox');
+  function showLogo(src){ li.src=src; lb.classList.add('has'); }
+  lf.addEventListener('change',function(){
+    var f=lf.files&&lf.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){ showLogo(r.result); try{ localStorage.setItem(LGK,r.result); }catch(e){} };
+    r.readAsDataURL(f);
+  });
+  try{ var sv=localStorage.getItem(LGK); if(sv) showLogo(sv); }catch(e){}
+
+  document.getElementById('bFit').addEventListener('click',function(){ mode='fit'; fit(); });
+  document.getElementById('b100').addEventListener('click',function(){ mode='100'; fit(); });
+  document.getElementById('bPrint').addEventListener('click',function(){ try{ window.print(); }catch(e){} });
+  lb.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); lf.click(); } });
+  var rb=document.getElementById('bReset'), rt;
+  rb.addEventListener('click',function(){
+    if(rb.dataset.arm){                       // second click: really reset
+      try{ localStorage.removeItem(EDK); localStorage.removeItem(LGK); }catch(e){}
+      location.reload(); return;
+    }
+    rb.dataset.arm='1'; rb.textContent='Click again to confirm';
+    clearTimeout(rt);
+    rt=setTimeout(function(){ delete rb.dataset.arm; rb.textContent='Reset my edits'; },4000);
+  });
+  window.addEventListener('resize',fit);
+  fit();
+})();
+</script>
+</body>
+</html>
