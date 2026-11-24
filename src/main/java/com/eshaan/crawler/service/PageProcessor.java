@@ -84,10 +84,13 @@ public class PageProcessor {
             run.addRetries(result.attempts() - 1);
 
             boolean success = result.isSuccess();
+            String title = null;
             String cleanText = null;
             List<String> links = List.of();
             if (success && result.body() != null) {
-                cleanText = contentExtractor.extract(result.body(), result.finalUrl()).cleanText();
+                ContentExtractorService.ExtractedContent content = contentExtractor.extract(result.body(), result.finalUrl());
+                title = content.title().isEmpty() ? null : content.title();
+                cleanText = content.cleanText();
                 links = linkExtractor.extract(result.body(), result.finalUrl());
                 if (result.truncated()) {
                     log.debug("job {} {} was larger than the size cap and was cut off", task.jobId(), task.url());
@@ -98,7 +101,7 @@ public class PageProcessor {
             // (a successful answer that is not HTML is recorded with no text and no links - not an error)
 
             NewPage page = new NewPage(task.jobId(), task.url(), LinkExtractorService.hostOf(task.url()),
-                    result.fetchedAt(), result.statusCode(), task.depth(), result.contentType(), cleanText);
+                    result.fetchedAt(), result.statusCode(), task.depth(), result.contentType(), title, cleanText);
             Optional<Long> pageId = pageDao.savePageWithLinks(page, links);   // short JDBC transaction
 
             log.debug("job {} depth {} status {} {} ({} links{})",

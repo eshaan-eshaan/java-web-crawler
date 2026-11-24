@@ -59,6 +59,10 @@ public class Page {
     @Column(length = 100)
     private String contentType;
 
+    /** The page's {@code <title>}; searched with extra weight. */
+    @Column(length = 500)
+    private String title;
+
     /** SimHash of {@link #cleanText}; populated by FingerprintService in milestone 5. */
     @Column(length = 64)
     private String contentFingerprint;
@@ -112,6 +116,10 @@ public class Page {
 
     public String getContentType() {
         return contentType;
+    }
+
+    public String getTitle() {
+        return title;
     }
 
     public String getContentFingerprint() {

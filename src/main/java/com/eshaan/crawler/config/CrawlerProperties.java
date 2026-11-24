@@ -13,37 +13,43 @@ public record CrawlerProperties(
         @DefaultValue Engine engine,
         @DefaultValue Politeness politeness,
         @DefaultValue Retry retry,
-        @DefaultValue Breaker breaker) {
+        @DefaultValue Breaker breaker,
+        @DefaultValue Security security) {
 
     /** All defaults, for code (mostly tests) that builds the settings by hand instead of binding them. */
     public static CrawlerProperties defaults() {
         return new CrawlerProperties(
                 new Fetch(10_000, 15_000, 30_000,
                         "EshaanCrawler/0.1 (Advanced Java project; +https://github.com/eshaan)", 5, 2_097_152),
-                new Engine(50, 200, 1_800, 500, false),
+                new Engine(50, 200, 1_800, 500, false, 300_000, 5_000, 10),
                 new Politeness(1_000, 30_000, true, 24, 60, true, 10, 2_000, 10_485_760),
                 new Retry(3, 500, 10_000),
-                new Breaker(5, 30_000));
+                new Breaker(5, 30_000),
+                new Security(""));
     }
 
     public CrawlerProperties withFetch(Fetch fetch) {
-        return new CrawlerProperties(fetch, engine, politeness, retry, breaker);
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
     }
 
     public CrawlerProperties withEngine(Engine engine) {
-        return new CrawlerProperties(fetch, engine, politeness, retry, breaker);
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
     }
 
     public CrawlerProperties withPoliteness(Politeness politeness) {
-        return new CrawlerProperties(fetch, engine, politeness, retry, breaker);
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
     }
 
     public CrawlerProperties withRetry(Retry retry) {
-        return new CrawlerProperties(fetch, engine, politeness, retry, breaker);
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
     }
 
     public CrawlerProperties withBreaker(Breaker breaker) {
-        return new CrawlerProperties(fetch, engine, politeness, retry, breaker);
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
+    }
+
+    public CrawlerProperties withSecurity(Security security) {
+        return new CrawlerProperties(fetch, engine, politeness, retry, breaker, security);
     }
 
     /** How a single page is downloaded. */
@@ -74,7 +80,19 @@ public record CrawlerProperties(
             /** Outgoing links remembered per page (protects against link-farm pages). */
             @DefaultValue("500") int maxLinksPerPage,
             /** Let the crawler fetch loopback / private addresses. Off in production (SSRF guard). */
-            @DefaultValue("false") boolean allowPrivateAddresses) {
+            @DefaultValue("false") boolean allowPrivateAddresses,
+            /** Extracted text kept per page; longer text is cut at a paragraph (also keeps the search index small). */
+            @DefaultValue("300000") int maxTextChars,
+            /** Highest {@code maxPages} a crawl request may ask for on this server (the request limit is 5000). */
+            @DefaultValue("5000") int maxPagesCap,
+            /** How many crawls may run at the same time before new ones are refused. */
+            @DefaultValue("10") int maxConcurrentJobs) {
+    }
+
+    /** Protection for the API when it is reachable from the internet. */
+    public record Security(
+            /** If set, every request that changes anything must carry it in the {@code X-API-Key} header. */
+            @DefaultValue("") String apiKey) {
     }
 
     /** Good-citizen behaviour: robots.txt, pacing and sitemaps. */

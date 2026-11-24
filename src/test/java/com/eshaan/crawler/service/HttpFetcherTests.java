@@ -157,7 +157,7 @@ class HttpFetcherTests {
 
     @Test
     void neverMoreRequestsInFlightThanThePermitsAllow() throws Exception {
-        CrawlerProperties capped = TestProps.fast().withEngine(new CrawlerProperties.Engine(2, 200, 60, 500, true));
+        CrawlerProperties capped = TestProps.fast().withEngine(new CrawlerProperties.Engine(2, 200, 60, 500, true, 300_000, 5_000, 10));
         try (CrawlerParts cappedParts = new CrawlerParts(capped)) {
             site.latency(150);
             site.page("/p");

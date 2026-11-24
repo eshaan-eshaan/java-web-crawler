@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 /**
@@ -91,6 +93,14 @@ public class CrawlOrchestrator {
      * @throws UrlRejectedException if any seed is not an acceptable public http(s) URL
      */
     public CrawlJob startCrawl(CrawlRequest request) {
+        CrawlerProperties.Engine limits = properties.engine();
+        if (request.maxPages() > limits.maxPagesCap()) {
+            throw new CrawlRequestException("maxPages may be at most " + limits.maxPagesCap() + " on this server");
+        }
+        if (runs.size() >= limits.maxConcurrentJobs()) {
+            throw new TooManyCrawlsException(limits.maxConcurrentJobs());
+        }
+
         Set<String> seeds = new LinkedHashSet<>();
         for (String raw : request.seedUrls()) {
             String seed = LinkExtractorService.normalize(raw);
@@ -117,17 +127,32 @@ public class CrawlOrchestrator {
     }
 
     public Optional<CrawlStatusResponse> status(long jobId) {
-        return jobRepository.findById(jobId).map(job -> {
-            CrawlRun run = runs.get(jobId);
-            if (run == null) {
-                return new CrawlStatusResponse(job.getId(), job.getStatus(), pageDao.countPages(jobId), 0, 0,
-                        job.getErrorCount(), job.getRobotsSkipped(), job.getCircuitSkipped(),
-                        job.getRetryCount(), job.getSitemapUrls());
-            }
-            return new CrawlStatusResponse(job.getId(), job.getStatus(), pageDao.countPages(jobId),
-                    run.frontier().queued(), run.frontier().inFlight(), run.errors(),
-                    run.robotsSkipped(), run.circuitSkipped(), run.retries(), run.sitemapUrls());
-        });
+        return jobRepository.findById(jobId)
+                .map(job -> describe(job, pageDao.countPages(jobId), runs.get(jobId)));
+    }
+
+    /** The most recent jobs, newest first, with live numbers for the ones still running. */
+    public List<CrawlStatusResponse> recent(int limit) {
+        List<CrawlJob> jobs = jobRepository
+                .findAll(PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "id"))).getContent();
+        Map<Long, Long> pageCounts = pageDao.countPagesByJob(jobs.stream().map(CrawlJob::getId).toList());
+        return jobs.stream()
+                .map(job -> describe(job, pageCounts.getOrDefault(job.getId(), 0L), runs.get(job.getId())))
+                .toList();
+    }
+
+    /** A running job reports its live counters; a finished one reports what was saved when it ended. */
+    private static CrawlStatusResponse describe(CrawlJob job, long pagesFetched, CrawlRun run) {
+        if (run == null) {
+            return new CrawlStatusResponse(job.getId(), job.getStatus(), List.copyOf(job.getSeedUrls()), job.getMaxDepth(),
+                    job.getMaxPages(), job.getDomainScope(), job.getCreatedAt(), pagesFetched, 0, 0,
+                    job.getErrorCount(), job.getRobotsSkipped(), job.getCircuitSkipped(), job.getRetryCount(),
+                    job.getSitemapUrls());
+        }
+        return new CrawlStatusResponse(job.getId(), job.getStatus(), List.copyOf(job.getSeedUrls()), job.getMaxDepth(),
+                job.getMaxPages(), job.getDomainScope(), job.getCreatedAt(), pagesFetched,
+                run.frontier().queued(), run.frontier().inFlight(), run.errors(), run.robotsSkipped(),
+                run.circuitSkipped(), run.retries(), run.sitemapUrls());
     }
 
     public CancelOutcome cancel(long jobId) {

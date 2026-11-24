@@ -15,7 +15,7 @@ class LinkExtractorServiceTests {
 
     /** Defaults, except that a page may only remember 3 links (to test the cap). */
     private final LinkExtractorService extractor = new LinkExtractorService(
-            CrawlerProperties.defaults().withEngine(new CrawlerProperties.Engine(50, 200, 1800, 3, false)));
+            CrawlerProperties.defaults().withEngine(new CrawlerProperties.Engine(50, 200, 1800, 3, false, 300_000, 5_000, 10)));
 
     // ---- normalisation -------------------------------------------------------
 

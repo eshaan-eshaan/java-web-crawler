@@ -22,9 +22,10 @@ public final class TestProps {
     public static CrawlerProperties fast() {
         return new CrawlerProperties(
                 new Fetch(2_000, 2_000, 5_000, AGENT, 5, 2_097_152),
-                new Engine(50, 200, 60, 500, true),
+                new Engine(50, 200, 60, 500, true, 300_000, 5_000, 10),
                 new Politeness(0, 30_000, true, 24, 60, true, 10, 2_000, 1_048_576),
                 new Retry(3, 10, 100),
-                new Breaker(3, 300));
+                new Breaker(3, 300),
+                new CrawlerProperties.Security(""));
     }
 }
