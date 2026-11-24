@@ -57,6 +57,7 @@ class PolitenessCrawlTests {
     @Autowired DomainStateService domainStates;
     @Autowired JobRecovery recovery;
     @Autowired DataSource dataSource;
+    @Autowired com.eshaan.crawler.repository.DomainStateRepository domainStateRepository;
 
     /** Ports can be reused between tests, so nothing learned about a host may outlive its test. */
     @BeforeEach
@@ -348,6 +349,25 @@ class PolitenessCrawlTests {
     }
 
     // ------------------------------------------------------------------ restart recovery
+
+    @Test
+    void aCircuitSavedAsOpenIsClosedAgainOnTheNextStartBecauseMemoryStartsFresh() {
+        DomainState failing = new DomainState("dead.test");
+        failing.setBreakerState(CircuitBreaker.State.OPEN);
+        failing.setConsecutiveFailures(5);
+        failing.setBreakerOpenedAt(java.time.Instant.now());
+        domainStateRepository.save(failing);
+        domainStateRepository.save(new DomainState("healthy.test"));
+
+        int changed = recovery.resetStaleBreakers();
+
+        assertEquals(1, changed, "only the host that was not closed is touched");
+        DomainState after = domainStateRepository.findById("dead.test").orElseThrow();
+        assertEquals(CircuitBreaker.State.CLOSED, after.getBreakerState());
+        assertEquals(0, after.getConsecutiveFailures());
+        assertNull(after.getBreakerOpenedAt());
+        assertEquals(0, recovery.resetStaleBreakers(), "nothing left to reset the second time");
+    }
 
     @Test
     void jobsLeftRunningByACrashAreMarkedFailedOnTheNextStart() {
