@@ -2,7 +2,10 @@ package com.eshaan.crawler.jdbc;
 
 import java.time.Instant;
 
-/** A page about to be inserted by {@link PageJdbcDao}. {@code cleanText} is null for non-HTML / error responses. */
+/**
+ * A page about to be inserted by {@link PageJdbcDao}. {@code cleanText} is null for non-HTML and
+ * error responses; {@code contentType} is the media type the server reported (null if it sent none).
+ */
 public record NewPage(
         long jobId,
         String url,
@@ -10,5 +13,6 @@ public record NewPage(
         Instant fetchedAt,
         int httpStatus,
         int depth,
+        String contentType,
         String cleanText) {
 }

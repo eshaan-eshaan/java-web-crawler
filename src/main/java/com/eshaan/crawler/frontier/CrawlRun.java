@@ -24,6 +24,10 @@ public final class CrawlRun {
 
     private final AtomicInteger reservedSlots = new AtomicInteger();
     private final AtomicInteger errors = new AtomicInteger();
+    private final AtomicInteger robotsSkipped = new AtomicInteger();
+    private final AtomicInteger circuitSkipped = new AtomicInteger();
+    private final AtomicInteger retries = new AtomicInteger();
+    private final AtomicInteger sitemapUrls = new AtomicInteger();
     private final AtomicReference<StopReason> stopReason = new AtomicReference<>(StopReason.NONE);
 
     public CrawlRun(long jobId, int maxDepth, int maxPages, DomainScope scope, Set<String> seedHosts) {
@@ -72,6 +76,8 @@ public final class CrawlRun {
         return LinkExtractorService.inScope(url, seedHosts, scope);
     }
 
+    // ------------------------------------------------------------------ tallies
+
     public void recordError() {
         errors.incrementAndGet();
     }
@@ -79,6 +85,45 @@ public final class CrawlRun {
     public int errors() {
         return errors.get();
     }
+
+    /** A URL robots.txt did not let us fetch. */
+    public void recordRobotsSkip() {
+        robotsSkipped.incrementAndGet();
+    }
+
+    public int robotsSkipped() {
+        return robotsSkipped.get();
+    }
+
+    /** A URL skipped because its host's circuit breaker was open. */
+    public void recordCircuitSkip() {
+        circuitSkipped.incrementAndGet();
+    }
+
+    public int circuitSkipped() {
+        return circuitSkipped.get();
+    }
+
+    /** Extra attempts made after transient failures. */
+    public void addRetries(int extraAttempts) {
+        if (extraAttempts > 0) {
+            retries.addAndGet(extraAttempts);
+        }
+    }
+
+    public int retries() {
+        return retries.get();
+    }
+
+    public void addSitemapUrls(int count) {
+        sitemapUrls.addAndGet(count);
+    }
+
+    public int sitemapUrls() {
+        return sitemapUrls.get();
+    }
+
+    // ------------------------------------------------------------------ stopping
 
     /** Asks the run to stop; the first reason given wins. Running fetches finish, queued ones are skipped. */
     public void stop(StopReason reason) {

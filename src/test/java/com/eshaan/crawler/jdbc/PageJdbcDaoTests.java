@@ -34,7 +34,7 @@ class PageJdbcDaoTests {
     }
 
     private static NewPage page(long jobId, String url, String text) {
-        return new NewPage(jobId, url, "seed.test", Instant.now(), 200, 0, text);
+        return new NewPage(jobId, url, "seed.test", Instant.now(), 200, 0, "text/html", text);
     }
 
     @Test
@@ -97,7 +97,7 @@ class PageJdbcDaoTests {
     @Test
     void errorResponsesCanBeStoredWithoutText() {
         long job = newJob();
-        NewPage notFound = new NewPage(job, "http://seed.test/missing", "seed.test", Instant.now(), 404, 1, null);
+        NewPage notFound = new NewPage(job, "http://seed.test/missing", "seed.test", Instant.now(), 404, 1, null, null);
 
         assertTrue(dao.savePageWithLinks(notFound, List.of()).isPresent());
 

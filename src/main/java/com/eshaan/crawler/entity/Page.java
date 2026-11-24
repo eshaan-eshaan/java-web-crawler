@@ -55,6 +55,10 @@ public class Page {
     @Column(columnDefinition = "TEXT")
     private String cleanText;
 
+    /** Media type the server reported, e.g. {@code text/html}; null if it sent none. */
+    @Column(length = 100)
+    private String contentType;
+
     /** SimHash of {@link #cleanText}; populated by FingerprintService in milestone 5. */
     @Column(length = 64)
     private String contentFingerprint;
@@ -104,6 +108,10 @@ public class Page {
 
     public String getCleanText() {
         return cleanText;
+    }
+
+    public String getContentType() {
+        return contentType;
     }
 
     public String getContentFingerprint() {

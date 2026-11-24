@@ -44,8 +44,8 @@ public class PageJdbcDao {
     private static final String SQLSTATE_UNIQUE_VIOLATION = "23505";
 
     private static final String INSERT_PAGE =
-            "INSERT INTO page (crawl_job_id, url, domain, fetched_at, http_status, depth, clean_text) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            "INSERT INTO page (crawl_job_id, url, domain, fetched_at, http_status, depth, content_type, clean_text) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String INSERT_LINK =
             "INSERT INTO link (source_page_id, target_url, discovered_at) VALUES (?, ?, ?)";
@@ -110,7 +110,8 @@ public class PageJdbcDao {
             ps.setTimestamp(4, Timestamp.from(page.fetchedAt()));
             ps.setInt(5, page.httpStatus());
             ps.setInt(6, page.depth());
-            ps.setString(7, page.cleanText());               // null is fine for non-HTML responses
+            ps.setString(7, page.contentType());             // null when the server sent no Content-Type
+            ps.setString(8, page.cleanText());               // null is fine for non-HTML responses
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {   // the auto-generated primary key
                 if (!keys.next()) {

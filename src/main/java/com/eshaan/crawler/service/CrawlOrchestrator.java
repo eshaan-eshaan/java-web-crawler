@@ -10,6 +10,7 @@ import com.eshaan.crawler.frontier.UrlTask;
 import com.eshaan.crawler.jdbc.PageJdbcDao;
 import com.eshaan.crawler.repository.CrawlJobRepository;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +35,10 @@ import org.springframework.stereotype.Service;
  * <p>Per job:
  * <ol>
  *   <li>{@link #startCrawl} validates the seeds, saves the job and returns immediately;</li>
- *   <li>a job thread seeds the frontier and starts a dispatcher;</li>
+ *   <li>a job thread seeds the frontier (the seed URLs, plus the pages listed in the sitemaps
+ *       that the seed sites announce) and starts a dispatcher;</li>
  *   <li>the dispatcher takes URLs off the frontier and hands each one to its own virtual
- *       thread, after acquiring a permit (the global in-flight cap);</li>
+ *       thread, after acquiring a worker permit (the cap on URLs in progress);</li>
  *   <li>the job thread blocks in {@code frontier.awaitIdle} until the current level has nothing
  *       queued and nothing running, then releases the next level - and when there is no next
  *       level, records the final status.</li>
@@ -53,10 +55,11 @@ public class CrawlOrchestrator {
     private final CrawlJobRepository jobRepository;
     private final PageJdbcDao pageDao;
     private final PageProcessor pageProcessor;
+    private final SitemapService sitemapService;
     private final UrlGuard urlGuard;
     private final CrawlerProperties properties;
     private final ExecutorService executor;
-    private final Semaphore permits;
+    private final Semaphore workerPermits;
 
     /** Runs that are currently in progress, by job id. */
     private final Map<Long, CrawlRun> runs = new ConcurrentHashMap<>();
@@ -64,17 +67,19 @@ public class CrawlOrchestrator {
     public CrawlOrchestrator(CrawlJobRepository jobRepository,
                              PageJdbcDao pageDao,
                              PageProcessor pageProcessor,
+                             SitemapService sitemapService,
                              UrlGuard urlGuard,
                              CrawlerProperties properties,
                              @Qualifier("crawlExecutor") ExecutorService executor,
-                             Semaphore inFlightPermits) {
+                             @Qualifier("workerPermits") Semaphore workerPermits) {
         this.jobRepository = jobRepository;
         this.pageDao = pageDao;
         this.pageProcessor = pageProcessor;
+        this.sitemapService = sitemapService;
         this.urlGuard = urlGuard;
         this.properties = properties;
         this.executor = executor;
-        this.permits = inFlightPermits;
+        this.workerPermits = workerPermits;
     }
 
     // ----------------------------------------------------------------- public API
@@ -114,13 +119,14 @@ public class CrawlOrchestrator {
     public Optional<CrawlStatusResponse> status(long jobId) {
         return jobRepository.findById(jobId).map(job -> {
             CrawlRun run = runs.get(jobId);
-            return new CrawlStatusResponse(
-                    job.getId(),
-                    job.getStatus(),
-                    pageDao.countPages(jobId),
-                    run == null ? 0 : run.frontier().queued(),
-                    run == null ? 0 : run.frontier().inFlight(),
-                    run == null ? job.getErrorCount() : run.errors());
+            if (run == null) {
+                return new CrawlStatusResponse(job.getId(), job.getStatus(), pageDao.countPages(jobId), 0, 0,
+                        job.getErrorCount(), job.getRobotsSkipped(), job.getCircuitSkipped(),
+                        job.getRetryCount(), job.getSitemapUrls());
+            }
+            return new CrawlStatusResponse(job.getId(), job.getStatus(), pageDao.countPages(jobId),
+                    run.frontier().queued(), run.frontier().inFlight(), run.errors(),
+                    run.robotsSkipped(), run.circuitSkipped(), run.retries(), run.sitemapUrls());
         });
     }
 
@@ -144,6 +150,9 @@ public class CrawlOrchestrator {
             for (String seed : seeds) {
                 run.frontier().offer(new UrlTask(seed, 0, jobId));
             }
+            // Must finish BEFORE the first awaitIdle: "level 0 is idle" is only true once everything
+            // that belongs on level 1 has been offered.
+            seedFromSitemaps(run, seeds);
             Future<?> dispatcher = executor.submit(() -> dispatch(run));
 
             // Crawl level by level: wait for every page of this level (and the links they
@@ -161,6 +170,37 @@ public class CrawlOrchestrator {
             log.error("job {} crashed", jobId, e);
         } finally {
             finish(jobId, run, finalStatus);
+        }
+    }
+
+    /**
+     * Puts the pages listed in each seed site's sitemaps on level 1, freshest first, so they are
+     * crawled ahead of whatever links turn up on the seed pages. Never fails the job: a broken
+     * sitemap just means ordinary link discovery.
+     */
+    private void seedFromSitemaps(CrawlRun run, List<String> seeds) throws InterruptedException {
+        CrawlerProperties.Politeness settings = properties.politeness();
+        if (!settings.useSitemaps() || !settings.respectRobots() || run.maxDepth() < 1) {
+            return;
+        }
+        Set<String> seenSites = new HashSet<>();
+        for (String seed : seeds) {
+            if (run.isStopped()) {
+                return;
+            }
+            if (!seenSites.add(LinkExtractorService.authorityOf(seed))) {
+                continue;
+            }
+            try {
+                for (SitemapService.Candidate candidate : sitemapService.discover(seed, run::isStopped)) {
+                    if (run.inScope(candidate.url())
+                            && run.frontier().offer(new UrlTask(candidate.url(), 1, run.jobId()))) {
+                        run.addSitemapUrls(1);
+                    }
+                }
+            } catch (RuntimeException e) {
+                log.warn("job {}: sitemaps of {} could not be used: {}", run.jobId(), seed, e.toString());
+            }
         }
     }
 
@@ -202,11 +242,13 @@ public class CrawlOrchestrator {
     private void finish(long jobId, CrawlRun run, CrawlStatus status) {
         try {
             CrawlJob job = jobRepository.findById(jobId).orElseThrow();
-            job.setErrorCount(run.errors());
+            job.setRunCounters(run.errors(), run.robotsSkipped(), run.circuitSkipped(), run.retries(),
+                    run.sitemapUrls());
             job.setStatus(status);
             jobRepository.save(job);
-            log.info("job {} finished: {} pages={} errors={}",
-                    jobId, status, pageDao.countPages(jobId), run.errors());
+            log.info("job {} finished: {} pages={} errors={} robotsSkipped={} circuitSkipped={} retries={} sitemapUrls={}",
+                    jobId, status, pageDao.countPages(jobId), run.errors(), run.robotsSkipped(),
+                    run.circuitSkipped(), run.retries(), run.sitemapUrls());
         } catch (RuntimeException e) {
             log.error("job {}: could not record final status {}", jobId, status, e);
         } finally {
@@ -217,24 +259,43 @@ public class CrawlOrchestrator {
     // ------------------------------------------------------------------ dispatcher
 
     /**
-     * Feeds the frontier to virtual threads. Each URL is processed on its own virtual thread;
-     * the permit taken here is what caps real simultaneous requests.
+     * Feeds the frontier to virtual threads. Each URL is first <em>admitted</em> here, in frontier
+     * order (robots.txt, page budget), then processed on its own virtual thread; the worker permit
+     * taken here bounds how many URLs are in progress at once.
      */
     private void dispatch(CrawlRun run) {
         try {
             while (true) {
                 UrlTask task = run.frontier().take();
-                permits.acquireUninterruptibly();   // never abandon a task we already took
+                if (!admit(run, task)) {
+                    run.frontier().done();                  // turned away: it counts as finished
+                    continue;
+                }
+                workerPermits.acquireUninterruptibly();     // never abandon a task we already took
                 try {
                     executor.execute(() -> runTask(run, task));
                 } catch (RejectedExecutionException e) {
-                    permits.release();
+                    workerPermits.release();
                     run.frontier().done();
                     throw e;
                 }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();     // normal end: the job finished
+        }
+    }
+
+    /** Admission can fail with an unexpected error; that URL is then simply counted as an error. */
+    private boolean admit(CrawlRun run, UrlTask task) throws InterruptedException {
+        try {
+            return pageProcessor.admit(run, task);
+        } catch (InterruptedException e) {
+            run.frontier().done();                          // the task was taken: keep the counter honest
+            throw e;
+        } catch (RuntimeException e) {
+            run.recordError();
+            log.error("job {} could not admit {}", task.jobId(), task.url(), e);
+            return false;
         }
     }
 
@@ -245,7 +306,7 @@ public class CrawlOrchestrator {
             run.recordError();
             log.error("job {} unexpected failure on {}", task.jobId(), task.url(), t);
         } finally {
-            permits.release();
+            workerPermits.release();
             run.frontier().done();                  // always: otherwise the job could never finish
         }
     }

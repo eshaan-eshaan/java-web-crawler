@@ -13,13 +13,25 @@ import org.springframework.context.annotation.Import;
  * (see {@link PostgresTestConfig}).
  *
  * <p>These tests crawl an in-process HTTP server on 127.0.0.1, so the SSRF guard's
- * private-address block is switched off. Every test class uses this same annotation, so they
- * all share one cached application context and one database container.
+ * private-address block is switched off. The politeness settings are shrunk so the suite
+ * runs in seconds instead of minutes: no default pause between requests (tests that are
+ * <em>about</em> pacing get theirs from a {@code Crawl-delay} line in robots.txt), a short backoff,
+ * and a breaker that trips after 3 failures and cools down in 400 ms.
+ *
+ * <p>Every test class uses this same annotation, so they all share one cached application context
+ * and one database container.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@SpringBootTest(properties = "crawler.engine.allow-private-addresses=true")
+@SpringBootTest(properties = {
+        "crawler.engine.allow-private-addresses=true",
+        "crawler.politeness.default-delay-ms=0",
+        "crawler.retry.base-backoff-ms=20",
+        "crawler.retry.max-backoff-ms=200",
+        "crawler.breaker.failure-threshold=3",
+        "crawler.breaker.open-ms=400"
+})
 @Import(PostgresTestConfig.class)
 public @interface CrawlerIntegrationTest {
 }

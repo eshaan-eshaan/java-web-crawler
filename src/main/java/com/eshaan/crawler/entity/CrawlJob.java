@@ -51,6 +51,22 @@ public class CrawlJob {
     @Column(nullable = false)
     private int errorCount = 0;
 
+    /** URLs robots.txt did not let us fetch (also counts hosts whose robots.txt was unreachable). */
+    @Column(nullable = false)
+    private int robotsSkipped = 0;
+
+    /** URLs skipped because their host's circuit breaker was open. */
+    @Column(nullable = false)
+    private int circuitSkipped = 0;
+
+    /** Extra attempts made after transient failures (a page that needed 3 attempts adds 2). */
+    @Column(nullable = false)
+    private int retryCount = 0;
+
+    /** URLs put on the frontier from sitemaps rather than discovered through links. */
+    @Column(nullable = false)
+    private int sitemapUrls = 0;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +120,31 @@ public class CrawlJob {
 
     public int getErrorCount() {
         return errorCount;
+    }
+
+    public int getRobotsSkipped() {
+        return robotsSkipped;
+    }
+
+    public int getCircuitSkipped() {
+        return circuitSkipped;
+    }
+
+    public int getRetryCount() {
+        return retryCount;
+    }
+
+    public int getSitemapUrls() {
+        return sitemapUrls;
+    }
+
+    /** Stores the final tallies of a finished run. */
+    public void setRunCounters(int errors, int robotsSkipped, int circuitSkipped, int retryCount, int sitemapUrls) {
+        this.errorCount = errors;
+        this.robotsSkipped = robotsSkipped;
+        this.circuitSkipped = circuitSkipped;
+        this.retryCount = retryCount;
+        this.sitemapUrls = sitemapUrls;
     }
 
     public Instant getCreatedAt() {

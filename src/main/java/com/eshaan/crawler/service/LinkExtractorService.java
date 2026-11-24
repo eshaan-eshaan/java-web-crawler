@@ -106,6 +106,38 @@ public class LinkExtractorService {
     }
 
     /**
+     * Host plus {@code :port} when the port is not the scheme's default - the unit that robots.txt,
+     * pacing and the circuit breaker all work in (two ports on one machine are two different sites).
+     * Falls back to the raw text for URLs that cannot be parsed, so callers always get a usable key.
+     */
+    public static String authorityOf(String url) {
+        try {
+            URI uri = new URI(url);
+            String host = uri.getHost();
+            if (host == null) {
+                return url;
+            }
+            int port = uri.getPort();
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            boolean defaultPort = port == -1 || (port == 80 && scheme.equals("http")) || (port == 443 && scheme.equals("https"));
+            return host.toLowerCase(Locale.ROOT) + (defaultPort ? "" : ":" + port);
+        } catch (URISyntaxException e) {
+            return url;
+        }
+    }
+
+    /** Path plus {@code ?query} of a URL, which is what robots.txt rules are matched against. */
+    public static String pathAndQueryOf(String url) {
+        try {
+            URI uri = new URI(url);
+            String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
+            return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
+        } catch (URISyntaxException e) {
+            return "/";
+        }
+    }
+
+    /**
      * Should the crawler follow {@code url}, given the hosts it started from?
      *
      * <p>{@code SUBDOMAINS} treats {@code www.example.com} and {@code example.com} as the same

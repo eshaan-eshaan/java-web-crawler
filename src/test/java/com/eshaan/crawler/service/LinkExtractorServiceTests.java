@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 
 class LinkExtractorServiceTests {
 
+    /** Defaults, except that a page may only remember 3 links (to test the cap). */
     private final LinkExtractorService extractor = new LinkExtractorService(
-            new CrawlerProperties(new CrawlerProperties.Fetch(1000, 1000, "test", 5),
-                    new CrawlerProperties.Engine(50, 600, 3, false)));
+            CrawlerProperties.defaults().withEngine(new CrawlerProperties.Engine(50, 200, 1800, 3, false)));
 
     // ---- normalisation -------------------------------------------------------
 
