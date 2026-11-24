@@ -1,0 +1,31 @@
+# Render "Blueprint": one file that describes the whole deployment - the web service AND its database.
+# In Render: New + -> Blueprint -> pick this repository. See docs/DEPLOY.md for the full walk-through.
+services:
+  - type: web
+    name: java-web-crawler
+    runtime: docker                   # builds the Dockerfile in this repository
+    plan: free
+    healthCheckPath: /actuator/health # Render restarts the service if this stops answering
+    envVars:
+      # The database connection: Render fills in the URL; the app converts it to a JDBC URL itself.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: crawler-db
+          property: connectionString
+      # A secret that Render generates once. Without it anyone could start crawls on the public URL.
+      # Read it in the Render dashboard (Environment) and paste it into the dashboard's "API key" box.
+      - key: CRAWLER_API_KEY
+        generateValue: true
+      # Limits that suit a small free server and a public demo.
+      - key: CRAWLER_MAX_PAGES_CAP
+        value: "500"
+      - key: CRAWLER_MAX_CONCURRENT_JOBS
+        value: "3"
+      - key: CRAWLER_ENGINE_MAX_IN_FLIGHT
+        value: "20"
+
+databases:
+  - name: crawler-db
+    plan: free
+    databaseName: crawler
+    user: crawler

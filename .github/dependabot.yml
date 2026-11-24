@@ -1,0 +1,18 @@
+# Dependabot opens a pull request whenever a library the project uses has a new version, and
+# immediately for versions that fix a known security hole. A crawler downloads untrusted content
+# all day, so staying current on JSoup, Spring and the PostgreSQL driver matters.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: monthly

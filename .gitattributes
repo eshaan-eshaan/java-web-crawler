@@ -1,2 +1,17 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+# Line endings: store text with LF in the repository; Windows tools may still show CRLF locally.
+* text=auto
+
+# These run on Linux (inside Docker and on the CI machine): a CRLF in a script breaks it with
+# "/bin/sh^M: bad interpreter".
+mvnw        text eol=lf
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+
+# Windows scripts want CRLF.
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+*.png binary
+*.pdf binary
+*.jar binary

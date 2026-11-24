@@ -1,0 +1,13 @@
+# Keep the build context small and free of anything that must not end up in an image.
+.git
+.github
+target
+docs
+demo-site
+swing-prototype
+docker-compose.yml
+*.md
+.idea
+.vscode
+*.iml
+**/.DS_Store
