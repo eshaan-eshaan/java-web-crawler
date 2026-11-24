@@ -4,7 +4,7 @@
 |---|---|
 | **Report date** | 2026-09-18 · **updated 2026-11-25** (see the banner below) |
 | **Project start** | 2026-09-03 · self-paced, no fixed submission date |
-| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 199 tests, deployable |
+| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 200 tests, deployable |
 | **Milestone** | **4 of 6 complete.** Milestones 5 (crawl graph, Watchtower) and 6 (stretch) are designed, not built, by decision. |
 | **Owner** | Eshaan (sole developer) |
 | **Companion docs** | `README.md` · `docs/PRD.md` · `docs/DECISIONS.md` · `docs/DEPLOY.md` · `demo-site/README.md` · `swing-prototype/README.md` |
@@ -50,7 +50,7 @@
 | 5 | Crawl graph + Watchtower | ⬜ Not built | designed, see `docs/DECISIONS.md` §11 |
 | 6 | Stretch (Playwright) | ⬜ Not built | documented limitation |
 
-**Headline:** the plumbing is proven and the demo front-end exists; everything that makes the project *advanced* — the concurrent frontier, politeness, and the two showcase features — is still ahead. The build order is fixed and each milestone is gated by its tests; the pace is the developer's own. §6 has the sequence.
+**Headline (2026-11-25):** milestones 1–4 are built and tested: the concurrent frontier, politeness and resilience, ranked search, the API and the dashboard all exist and are covered by automated tests, and the deployment files are ready. What remains is optional by decision — the two showcase features (crawl graph, Watchtower), designed but not built — plus the owner's own steps (GitHub repository, hosting account, filling in the poster). *(The 2026-09-18 headline read: "the plumbing is proven; everything that makes the project advanced is still ahead.")*
 
 ---
 

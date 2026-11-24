@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Crawler Works</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+  :root {
+    --ground: #f6f7f9;
+    --surface: #ffffff;
+    --sunken: #eef1f4;
+    --ink: #1b2331;
+    --ink-muted: #59636f;
+    --ink-faint: #6b7583;
+    --border: #e2e6ec;
+    --border-strong: #c3cad4;
+    --accent: #2457d6;
+    --accent-soft: #e9effc;
+    --ok: #1c854a;
+    --warn: #986a12;
+    --shadow: 0 1px 2px rgba(20, 28, 44, .05), 0 10px 30px -16px rgba(20, 28, 44, .16);
+    --measure: 47rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d1118; --surface: #151b25; --sunken: #10151d;
+      --ink: #e7eaf0; --ink-muted: #9aa4b3; --ink-faint: #8591a0;
+      --border: #232c39; --border-strong: #38455699;
+      --accent: #6a9dff; --accent-soft: #17233b;
+      --ok: #43b978; --warn: #d3a445;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -18px rgba(0, 0, 0, .55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0d1118; --surface: #151b25; --sunken: #10151d;
+    --ink: #e7eaf0; --ink-muted: #9aa4b3; --ink-faint: #8591a0;
+    --border: #232c39; --border-strong: #384556;
+    --accent: #6a9dff; --accent-soft: #17233b;
+    --ok: #43b978; --warn: #d3a445;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 36px -18px rgba(0, 0, 0, .55);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: clamp(2.5rem, 6vw, 5rem) clamp(1.1rem, 5vw, 2.5rem) 6rem;
+  }
+
+  h1, h2, h3, .k, th, figcaption, .eyebrow, .cardh, .phase-t, .meta, .tag {
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .74rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 0 0 1.1rem;
+  }
+  h1 {
+    font-size: clamp(2rem, 5.5vw, 2.7rem);
+    line-height: 1.12; font-weight: 600; letter-spacing: -0.022em;
+    text-wrap: balance; margin: 0 0 .7rem;
+  }
+  .deck {
+    font-size: 1.13rem; color: var(--ink-muted);
+    max-width: 36rem; margin: 0 0 1.6rem;
+  }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: .35rem 1.4rem;
+    font-size: .8rem; color: var(--ink-faint);
+    border-top: 2px solid var(--ink); padding-top: .9rem; margin-top: 1.4rem;
+  }
+  .meta b { color: var(--ink-muted); font-weight: 500; }
+
+  section { padding: 2.6rem 0; border-top: 1px solid var(--border); }
+  section:first-of-type { border-top: 0; }
+
+  h2 {
+    font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em;
+    line-height: 1.22; margin: 0 0 1rem; text-wrap: balance;
+    display: flex; gap: .7rem; align-items: baseline;
+  }
+  h2 .n {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .8rem; font-weight: 500; color: var(--accent);
+    flex: none; transform: translateY(-.15em);
+  }
+  h3 { font-size: 1.02rem; font-weight: 600; margin: 1.7rem 0 .6rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+
+  p { margin: 0 0 1rem; }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  ul { margin: 0 0 1rem; padding-left: 1.15rem; }
+  li { margin: .35rem 0; }
+  li::marker { color: var(--ink-faint); }
+
+  .lead { font-size: 1.05rem; }
+
+  /* key term */
+  .k {
+    font-weight: 600; font-size: .93em;
+    background: var(--accent-soft); color: var(--accent);
+    padding: .04em .38em; border-radius: 4px;
+  }
+  code, .mono {
+    font-family: "IBM Plex Mono", monospace; font-size: .85em;
+    background: var(--sunken); border: 1px solid var(--border);
+    border-radius: 4px; padding: .05em .4em;
+  }
+
+  /* under-the-hood aside */
+  .uth {
+    margin: 1.3rem 0;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    background: var(--surface);
+    padding: 1rem 1.2rem .4rem;
+    box-shadow: var(--shadow);
+  }
+  .uth .tag {
+    display: inline-block;
+    font-size: .68rem; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--ink-faint); margin-bottom: .5rem;
+  }
+  .uth p { font-size: .94rem; color: var(--ink-muted); }
+  .uth code { font-size: .82em; }
+
+  /* capability cards */
+  .cards {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: .9rem; margin: 1.2rem 0 .4rem;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.05rem 1.1rem;
+    box-shadow: var(--shadow);
+  }
+  .cardh {
+    font-size: .95rem; font-weight: 600; margin: 0 0 .3rem;
+    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  }
+  .cardh .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: none; }
+  .card p { font-size: .9rem; color: var(--ink-muted); margin: 0; font-family: "IBM Plex Sans", sans-serif; }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+
+  /* figures */
+  figure.fig { margin: 1.6rem 0; }
+  .fig .frame {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: var(--shadow);
+    padding: 1.3rem 1rem 1.1rem; overflow-x: auto;
+  }
+  .fig svg { display: block; width: 100%; height: auto; color: var(--ink); }
+  .fig text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: currentColor; }
+  .fig .t-title { font-size: 13px; font-weight: 600; }
+  .fig .t-sub { font-size: 10.5px; fill: var(--ink-faint); }
+  .fig .t-edge { font-size: 10.5px; fill: var(--ink-muted); font-family: "IBM Plex Mono", monospace; }
+  .fig .box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+  .fig .box-in { fill: var(--sunken); stroke: var(--border-strong); stroke-width: 1.5; }
+  .fig .box-hot { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.75; }
+  .fig .box-plan { fill: var(--surface); stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .fig .t-hot { fill: var(--accent); font-weight: 600; }
+  .fig .edge { stroke: currentColor; stroke-width: 1.5; fill: none; }
+  .fig .edge-hot { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .fig .edge-dash { stroke: var(--ink-faint); stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .fig #a1h path, .fig #a2h path, .fig #a3h path { fill: var(--accent); }
+  .fig #a3d path { fill: var(--ink-faint); }
+  figcaption {
+    font-size: .84rem; color: var(--ink-muted);
+    margin-top: .7rem; padding-left: .1rem; text-wrap: pretty;
+  }
+  figcaption b { color: var(--ink); font-weight: 600; }
+
+  /* phases */
+  .phases { list-style: none; margin: 1rem 0 0; padding: 0; }
+  .phase {
+    display: grid; grid-template-columns: 2.2rem 1fr; gap: .2rem 1rem;
+    padding: 1rem 0; border-top: 1px solid var(--border);
+  }
+  .phase:first-child { border-top: 0; }
+  .phase .pn {
+    font-family: "IBM Plex Mono", monospace; font-weight: 500;
+    color: var(--accent); font-size: 1.05rem;
+  }
+  .phase-t {
+    font-size: 1rem; font-weight: 600; margin: 0 0 .15rem;
+    display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap;
+  }
+  .phase-b { font-size: .93rem; color: var(--ink-muted); margin: 0; font-family: "IBM Plex Sans", sans-serif; }
+  .status {
+    font-family: "IBM Plex Sans", sans-serif; font-size: .68rem; font-weight: 500;
+    letter-spacing: .04em; text-transform: uppercase;
+    padding: .12em .5em; border-radius: 999px; border: 1px solid;
+    white-space: nowrap;
+  }
+  .status.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .status.next { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+  .status.todo { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.6rem; }
+  .twocol h3 { margin-top: .3rem; }
+  @media (max-width: 560px) { .twocol { grid-template-columns: 1fr; } }
+
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-family: "IBM Plex Sans", sans-serif; font-size: .9rem; }
+  th { text-align: left; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1.5px solid var(--border-strong); padding: .5rem .7rem; }
+  td { padding: .55rem .7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:nth-child(even) { background: var(--sunken); }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .8rem; margin: 1.2rem 0 .2rem; }
+  .fact { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .85rem 1rem; box-shadow: var(--shadow); }
+  .fact b { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: 1.7rem; font-weight: 600; line-height: 1.1; color: var(--accent); }
+  .fact span { font-family: "IBM Plex Sans", sans-serif; font-size: .82rem; color: var(--ink-muted); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media print {
+    :root { --ground:#fff; --surface:#fff; --sunken:#fff; --ink:#000; --ink-muted:#333; --border:#bbb; --border-strong:#888; --accent:#1440b0; }
+    .frame, .card, .uth, .fact { box-shadow: none; }
+    section, .phase, figure { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header>
+    <p class="eyebrow">Project Explainer · Advanced Java</p>
+    <h1>A concurrent web crawler, explained</h1>
+    <p class="deck">What the project is, how the engine works, why it counts as advanced, what is built, and what was deliberately left out.</p>
+    <div class="meta">
+      <span><b>Built by</b> Eshaan (sole developer)</span>
+      <span><b>Team</b> 3 — 1 coding, 2 on report / testing / demo</span>
+      <span><b>Status</b> milestones 1–4 complete</span>
+      <span><b>Companion docs</b> README · PRD · DECISIONS</span>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="n">01</span> The idea, in one minute</h2>
+    <p class="lead">You give the program a few web addresses to start from. It visits each one, reads the page, keeps only the useful text and throws away the menus and ads, and writes down every link it finds. Then it visits those links too — and their links — until it has explored a whole slice of a website.</p>
+    <p>Everything it reads is filed into a database you can <strong>search, with the best matches first</strong>, from a dashboard in the browser. It does all this <em>politely</em>: it reads each site's rules, waits between requests, and backs off from sites that are struggling.</p>
+    <p>It is not trying to crawl the whole internet. A realistic run is a few hundred to a few thousand pages. The point of the project is to show that the <em>hard parts</em> — running many fetches at once, staying polite to servers, recovering from failures, knowing when the job is finished — are built and understood, not hidden inside a library.</p>
+    <p>Two further ideas — a map of the links and a watcher that alerts on real changes to a page — were designed in detail but <strong>are not built</strong>; they are described in section 05.</p>
+
+    <div class="facts" aria-label="The project in numbers">
+      <div class="fact"><b>200</b><span>automated tests, all green</span></div>
+      <div class="fact"><b>4 of 6</b><span>milestones built</span></div>
+      <div class="fact"><b>1</b><span>counter decides when a crawl is done</span></div>
+      <div class="fact"><b>0</b><span>tests that touch the internet</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span> What you can do with it</h2>
+    <div class="cards">
+      <div class="card">
+        <p class="cardh"><span class="dot"></span>Run a crawl <span class="status done">Built</span></p>
+        <p>Give seed URLs plus limits (how deep, how many pages, which sites). Get a job at once and watch live counters: pages stored, queued, errors, pages skipped and why.</p>
+      </div>
+      <div class="card">
+        <p class="cardh"><span class="dot"></span>Search the text <span class="status done">Built</span></p>
+        <p>Ranked full-text search across a crawl: word forms match ("running" finds "run"), <code>"exact phrases"</code>, <code>OR</code>, <code>-excluded</code>, with the matching words highlighted.</p>
+      </div>
+      <div class="card">
+        <p class="cardh"><span class="dot"></span>See the link graph <span class="status todo">Designed, not built</span></p>
+        <p>An interactive node-and-edge picture of which page links to which. Every link is already stored, so only the view is missing.</p>
+      </div>
+      <div class="card">
+        <p class="cardh"><span class="dot"></span>Watch a page <span class="status todo">Designed, not built</span></p>
+        <p>Register one URL and an interval; get an alert and a before/after diff only when its content really changes.</p>
+      </div>
+    </div>
+    <p>Around these, also built: a <strong>CSV report</strong> of every crawled URL, a viewer for the clean text of any page, a REST API, and a table of what the crawler learned about each website.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span> How the engine works</h2>
+    <p>The crawler is a loop with four stages. The twist is that the workers doing the fetching also <em>feed the loop</em>: every page they read produces new links that go back onto the waiting list.</p>
+
+    <figure class="fig">
+      <div class="frame">
+        <svg viewBox="0 0 520 560" role="img" aria-label="Vertical pipeline: seed URLs enter a frontier queue; a fetcher pool pulls URLs, downloads and parses them, and sends newly discovered links back into the queue; clean text is written to a database; the database feeds the REST API, dashboard and CSV report.">
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="a1h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+
+          <rect class="box-in" x="180" y="16" width="160" height="42" rx="8"/>
+          <text class="t-title" x="260" y="42" text-anchor="middle">Seed URLs</text>
+          <line class="edge" x1="260" y1="58" x2="260" y2="94" marker-end="url(#a1)"/>
+          <text class="t-edge" x="270" y="80">you provide these</text>
+
+          <rect class="box" x="120" y="94" width="280" height="66" rx="10"/>
+          <text class="t-title" x="260" y="122" text-anchor="middle">Frontier queue</text>
+          <text class="t-sub" x="260" y="140" text-anchor="middle">waiting list · no repeats · crawled level by level</text>
+          <line class="edge" x1="260" y1="160" x2="260" y2="196" marker-end="url(#a1)"/>
+          <text class="t-edge" x="270" y="182">robots.txt ok? budget left?</text>
+
+          <rect class="box" x="120" y="196" width="280" height="66" rx="10"/>
+          <text class="t-title" x="260" y="224" text-anchor="middle">Fetcher pool</text>
+          <text class="t-sub" x="260" y="242" text-anchor="middle">one virtual thread per URL · polite · retries · max 50 at once</text>
+
+          <path class="edge-hot" d="M400 213 H452 V127 H400" marker-end="url(#a1h)"/>
+          <text class="t-hot t-edge" x="462" y="163">new links</text>
+          <text class="t-hot t-edge" x="462" y="177">found on</text>
+          <text class="t-hot t-edge" x="462" y="191">each page</text>
+
+          <line class="edge" x1="260" y1="262" x2="260" y2="298" marker-end="url(#a1)"/>
+          <text class="t-edge" x="270" y="284">downloaded HTML</text>
+
+          <rect class="box" x="120" y="298" width="280" height="66" rx="10"/>
+          <text class="t-title" x="260" y="326" text-anchor="middle">Extract clean text</text>
+          <text class="t-sub" x="260" y="344" text-anchor="middle">JSoup · drops menus, banners, footers · keeps the article</text>
+          <line class="edge" x1="260" y1="364" x2="260" y2="400" marker-end="url(#a1)"/>
+          <text class="t-edge" x="270" y="386">one transaction: page + links</text>
+
+          <rect class="box" x="120" y="400" width="280" height="66" rx="10"/>
+          <text class="t-title" x="260" y="428" text-anchor="middle">PostgreSQL</text>
+          <text class="t-sub" x="260" y="446" text-anchor="middle">plain JDBC · full-text index · schema by Flyway migrations</text>
+          <line class="edge" x1="260" y1="466" x2="260" y2="502" marker-end="url(#a1)"/>
+          <text class="t-edge" x="270" y="488">query on demand</text>
+
+          <rect class="box-hot" x="120" y="502" width="280" height="44" rx="10"/>
+          <text class="t-title t-hot" x="260" y="529" text-anchor="middle">REST API · Dashboard · Search · CSV</text>
+        </svg>
+      </div>
+      <figcaption><b>The core pipeline.</b> Seeds go in at the top; results come out at the bottom. The blue arrow is what makes it a crawler and not just a downloader — each fetched page yields more links, which re-enter the queue, so the queue grows and shrinks as work proceeds.</figcaption>
+    </figure>
+
+    <h3>The hard part: knowing when it's finished</h3>
+    <p>Because every worker can add more work, an <strong>empty queue does not mean the crawl is done</strong>. A worker might be halfway through downloading a page that is about to add ten new links.</p>
+    <p>Tracking "queue size" and "fetches in progress" as <em>two</em> numbers leaves a gap: between a worker taking a URL off the queue and marking itself busy, both numbers read zero and the job would look finished too early. The engine therefore keeps <strong>one</strong> counter, <code>pending = queued + in flight</code>. A URL is counted <em>before</em> it enters the queue and uncounted only <em>after</em> it is completely finished, so the counter can reach zero only when nothing is waiting and nothing is running.</p>
+
+    <figure class="fig">
+      <div class="frame">
+        <svg viewBox="0 0 520 236" role="img" aria-label="One counter: each URL adds one before it enters the queue and subtracts one only after it is completely finished. When the counter is zero, the level or the whole job is complete.">
+          <defs>
+            <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="a2h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+          <rect class="box" x="40" y="20" width="190" height="58" rx="10"/>
+          <text class="t-title" x="135" y="45" text-anchor="middle">URL queued  =  +1</text>
+          <text class="t-sub" x="135" y="63" text-anchor="middle">counted BEFORE it enters the queue</text>
+
+          <rect class="box" x="290" y="20" width="190" height="58" rx="10"/>
+          <text class="t-title" x="385" y="45" text-anchor="middle">URL finished  =  −1</text>
+          <text class="t-sub" x="385" y="63" text-anchor="middle">only AFTER it is completely done</text>
+
+          <path class="edge" d="M135 78 V95 H215 V112" marker-end="url(#a2)"/>
+          <path class="edge" d="M385 78 V95 H305 V112" marker-end="url(#a2)"/>
+
+          <rect class="box" x="150" y="112" width="220" height="46" rx="10"/>
+          <text class="t-title" x="260" y="140" text-anchor="middle">pending = 0 ?</text>
+
+          <path class="edge-hot" d="M260 158 V192" marker-end="url(#a2h)"/>
+          <rect class="box-hot" x="130" y="192" width="260" height="40" rx="10"/>
+          <text class="t-title t-hot" x="260" y="217" text-anchor="middle">level complete · next level, or done</text>
+        </svg>
+      </div>
+      <figcaption><b>Termination detection.</b> One atomic counter plus a condition variable that wakes the job thread when it reaches zero. This is the most delicate piece of the concurrency design; a test even makes one page take 1.5 seconds so the queue is empty while a download is still in flight, and checks the job waits for it.</figcaption>
+    </figure>
+
+    <h3>Crawling in levels</h3>
+    <p>The crawl goes <strong>level by level</strong>: every page one click from a seed, then every page two clicks away, and so on. Inside a level everything runs in parallel. This was added after testing exposed a real bug: with one free-running queue, a page's "depth" depended on which thread happened to find it first, so identical crawls stored 22, 23 or 24 pages. Levels make depth the true shortest path and the results repeatable; a regression test, with random delays on every request, guards it.</p>
+
+    <div class="uth">
+      <span class="tag">Under the hood</span>
+      <p><strong>Concurrency:</strong> fetching spends almost all its time waiting on the network, so the engine uses <em>virtual threads</em> — <code>Executors.newVirtualThreadPerTaskExecutor()</code>, a Java&nbsp;21 feature — one per URL. Two <code>Semaphore</code>s set the real limits: how many HTTP requests may be on the wire at once (50), and how many URLs may be in progress at once (200). A request holds its permit only while it is actually being sent, never while it waits for its polite turn, so a slow, careful crawl of one site cannot starve the others.</p>
+      <p><strong>Dedup:</strong> an in-memory "seen" set stops repeats before any request is made; a database unique constraint on <code>(job, url)</code> is the backstop. <strong>Saving:</strong> a page and all its links are written in ONE plain-JDBC transaction — both commit, or neither.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span> Being a polite, reliable bot <span class="status done">Built</span></h2>
+    <p>A crawler pointed at real websites has to behave. Two groups of rules handle that, and both are written by hand to show the mechanics:</p>
+    <div class="twocol">
+      <div>
+        <h3>Politeness</h3>
+        <ul>
+          <li>Read and obey each site's <code>robots.txt</code> (a hand-written parser following the official standard). A missing file means "everything allowed"; one that cannot be read means "touch nothing for now".</li>
+          <li>At least one second between requests to the same site — longer if the site asks for it with <code>Crawl-delay</code>. Each waiting worker holds a numbered slot, so they proceed in order with no shared queue.</li>
+          <li>Read the site's sitemap, and crawl the <em>most recently changed</em> pages first — including pages no link points to.</li>
+          <li>Send an honest, identifiable <code>User-Agent</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Resilience</h3>
+        <ul>
+          <li>Retry timeouts and server errors up to 3 times, with growing pauses and a little randomness so retries do not all collide. A real "not found" is never retried.</li>
+          <li>A <em>circuit breaker</em> per site: after 5 failures in a row the site is skipped instantly; after 30 seconds one trial request checks whether it recovered.</li>
+          <li>Safety limits on every download: size cap, total time limit, and PDFs, images and videos are never downloaded.</li>
+          <li>Every worker task is wrapped, so one broken page cannot crash the crawl.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span> The two designed-but-not-built features <span class="status todo">Designed, not built</span></h2>
+    <p>Scope was set to milestones 1–4. These two were designed carefully and the groundwork exists, so they can be added without changing what is already there.</p>
+
+    <h3>Crawl graph</h3>
+    <p>The crawler already stores every page and every link between pages. A graph endpoint would just hand those back as <em>nodes</em> and <em>edges</em>, and the browser would draw them with a force-directed layout. Hub pages and dead ends become obvious. No new backend machinery — it is a view over data that already exists.</p>
+
+    <h3>Watchtower — change detection that ignores noise</h3>
+    <p>Point it at one URL. On a timer it re-fetches the page, reduces the text to a <strong>SimHash fingerprint</strong>, and compares that to last time. A plain checksum would fire on every rotating ad and timestamp; SimHash measures <em>how similar</em> two texts are, so an alert only goes out once the difference crosses a threshold.</p>
+
+    <figure class="fig">
+      <div class="frame">
+        <svg viewBox="0 0 560 224" role="img" aria-label="Design only: a timer triggers a re-fetch of the watched page; its text is reduced to a SimHash fingerprint and compared to the stored one; if it changed past the threshold, a snapshot is saved and a webhook alert is sent; then the timer waits for the next interval.">
+          <defs>
+            <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="a3h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+            <marker id="a3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+
+          <rect class="box-plan" x="16" y="24" width="112" height="52" rx="9"/>
+          <text class="t-title" x="72" y="46" text-anchor="middle">Timer</text>
+          <text class="t-sub" x="72" y="63" text-anchor="middle">every N sec</text>
+
+          <line class="edge" x1="128" y1="50" x2="164" y2="50" marker-end="url(#a3)"/>
+
+          <rect class="box-plan" x="164" y="24" width="112" height="52" rx="9"/>
+          <text class="t-title" x="220" y="46" text-anchor="middle">Re-fetch</text>
+          <text class="t-sub" x="220" y="63" text-anchor="middle">the watched page</text>
+
+          <line class="edge" x1="276" y1="50" x2="312" y2="50" marker-end="url(#a3)"/>
+
+          <rect class="box-plan" x="312" y="24" width="112" height="52" rx="9"/>
+          <text class="t-title" x="368" y="46" text-anchor="middle">Fingerprint</text>
+          <text class="t-sub" x="368" y="63" text-anchor="middle">SimHash of text</text>
+
+          <line class="edge" x1="424" y1="50" x2="460" y2="50" marker-end="url(#a3)"/>
+
+          <rect class="box-plan" x="460" y="24" width="84" height="52" rx="9"/>
+          <text class="t-title" x="502" y="46" text-anchor="middle">Compare</text>
+          <text class="t-sub" x="502" y="63" text-anchor="middle">vs. stored</text>
+
+          <path class="edge-hot" d="M502 76 V116 H430" marker-end="url(#a3h)"/>
+          <text class="t-hot t-edge" x="512" y="100">changed past</text>
+          <text class="t-hot t-edge" x="512" y="113">threshold</text>
+
+          <rect class="box-plan" x="214" y="116" width="216" height="44" rx="10"/>
+          <text class="t-title" x="322" y="143" text-anchor="middle">save snapshot · POST webhook</text>
+
+          <path class="edge-dash" d="M214 138 H72 V76" marker-end="url(#a3d)"/>
+          <text class="t-edge" x="80" y="104">wait for next interval</text>
+        </svg>
+      </div>
+      <figcaption><b>The watchtower loop (design, dashed = not built).</b> If the fingerprint is close enough to the last one, nothing happens and the timer simply waits. Prior art to cite: <code>changedetection.io</code> — this feature would be built to show the mechanism rather than hide it behind that tool.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span> The technology, and why each piece</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Piece</th><th>Used for</th><th>Why this one</th></tr></thead>
+      <tbody>
+        <tr><td>Java 21</td><td>the whole thing</td><td>Virtual threads are a language feature here, and they need 21. This is the hard version requirement.</td></tr>
+        <tr><td>Spring Boot 4</td><td>web layer, wiring, config</td><td>An embedded web server and dependency injection, so the code stays about the crawler, not the plumbing.</td></tr>
+        <tr><td><code>java.net.http</code></td><td>fetching pages</td><td>The JDK's built-in HTTP client. No third-party HTTP library — deliberate, to keep the fetch path visible.</td></tr>
+        <tr><td>JSoup</td><td>reading HTML</td><td>Parses messy real-world HTML; finds links and, with a readability-style heuristic, the main article text.</td></tr>
+        <tr><td>Plain JDBC</td><td>saving pages and links, searching</td><td>Explicit transactions, batch inserts, duplicate detection by SQL state, bound parameters: the course's JDBC material applied for real. Hibernate handles job and site records.</td></tr>
+        <tr><td>PostgreSQL</td><td>storage and search</td><td>One database everywhere: Docker on the laptop, a throwaway container in tests, a managed one in production. Built-in full-text search with ranking.</td></tr>
+        <tr><td>Flyway</td><td>database schema</td><td>Numbered SQL migrations create the tables, and Hibernate refuses to start if the code and the schema disagree.</td></tr>
+        <tr><td>Docker, Render, GitHub Actions</td><td>deployment and checks</td><td>A container image any host can run, a one-file deployment description, and a build-and-test run on every push.</td></tr>
+        <tr><td>JUnit, Testcontainers</td><td>200 tests</td><td>Tests run against a real PostgreSQL and a real website that runs inside the test, so nothing touches the internet.</td></tr>
+        <tr><td>Cytoscape.js <span class="status todo">planned</span></td><td>drawing the graph</td><td>Force-directed graph rendering, client-side and free. Chosen for the graph milestone.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="uth">
+      <span class="tag">Note for review</span>
+      <p>The plan named Spring Boot 3.x. That line is now end-of-life and Spring's project generator no longer produces it, so the build targets <strong>Spring Boot 4</strong>. The design — package layout, entities, API — is unchanged; only a few starter names differ.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span> Why this counts as advanced</h2>
+    <ul>
+      <li><strong>Real concurrency, not a wrapper.</strong> The frontier, the worker pool, de-duplication, the in-flight limits and termination detection are written directly — the exact mechanics an off-the-shelf crawler would hide.</li>
+      <li><strong>A genuine producer–consumer problem.</strong> Workers both read from and write to the shared queue, which is what makes "when is it finished?" non-trivial.</li>
+      <li><strong>Systems thinking.</strong> Pacing, retry with backoff, circuit breaking and back-pressure are the vocabulary of production services, applied here on purpose and tested against a website that fails on command.</li>
+      <li><strong>Security as part of the design.</strong> A crawler fetches addresses chosen by strangers, so it blocks internal networks on every redirect, caps every download, treats crawled text as untrusted, and protects the API with a key.</li>
+      <li><strong>Modern Java.</strong> Virtual threads are new in Java 21, while crawler4j and StormCrawler were designed years before them — a real differentiator, not a gimmick.</li>
+      <li><strong>Honest about limits.</strong> The documents state the ceiling plainly: a few thousand pages per job, one instance, and what a Redis- or Kafka-backed frontier would add to go further.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">08</span> How it was built — six phases</h2>
+    <p>Each phase was started only when the previous one was proven with tests.</p>
+    <ol class="phases">
+      <li class="phase">
+        <span class="pn">1</span>
+        <div>
+          <p class="phase-t">Core pipeline <span class="status done">Done</span></p>
+          <p class="phase-b">Spring Boot skeleton, jobs and pages in the database, a single-threaded fetch of one seed turned into clean text. Proved the plumbing before any concurrency.</p>
+        </div>
+      </li>
+      <li class="phase">
+        <span class="pn">2</span>
+        <div>
+          <p class="phase-t">Concurrency <span class="status done">Done</span></p>
+          <p class="phase-b">Frontier queue, virtual-thread workers, link discovery, the single-counter termination detection, level-by-level crawling, de-duplication, the in-flight limits, a JDBC data layer and the safety guard against internal addresses.</p>
+        </div>
+      </li>
+      <li class="phase">
+        <span class="pn">3</span>
+        <div>
+          <p class="phase-t">Politeness &amp; resilience <span class="status done">Done</span></p>
+          <p class="phase-b">robots.txt, per-site pacing, retry with backoff, the circuit breaker, sitemap seeding, and download safety limits. Tested against a website that forbids paths, fails twice before working, and breaks on command.</p>
+        </div>
+      </li>
+      <li class="phase">
+        <span class="pn">4</span>
+        <div>
+          <p class="phase-t">Content, API, search &amp; dashboard <span class="status done">Done</span></p>
+          <p class="phase-b">Boilerplate-stripping extraction, ranked full-text search, the REST API with one error format, an API key, CSV reports, the dashboard, and the deployment files (Docker, Render, automated checks).</p>
+        </div>
+      </li>
+      <li class="phase">
+        <span class="pn">5</span>
+        <div>
+          <p class="phase-t">Special features <span class="status todo">Designed, not built</span></p>
+          <p class="phase-b">The crawl graph and the Watchtower (SimHash fingerprints, snapshots, scheduler, webhook, diff view). Designed in detail; left out because the scope was set to milestones 1–4.</p>
+        </div>
+      </li>
+      <li class="phase">
+        <span class="pn">6</span>
+        <div>
+          <p class="phase-t">Stretch <span class="status todo">Not built</span></p>
+          <p class="phase-b">A Playwright fallback for JavaScript-heavy sites. Documented as a known limitation: the crawler sees what the server sends, not what scripts draw afterwards.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="n">09</span> Scope, stated plainly</h2>
+    <p><strong>It is:</strong> a correct, concurrent, polite crawler for hundreds to a few thousand pages per job, with a searchable store, a dashboard, CSV reports and a deployment ready to publish.</p>
+    <p><strong>It is not:</strong> an internet-scale system, and it does not yet include the link graph or the change-watcher. Also left out on purpose — multiple crawler machines sharing a queue, a browser-based renderer as the main fetch path, auto-discovering hidden APIs, and machine-learning tagging of pages. Each is named in the documents as future work, with the reason it was cut.</p>
+  </section>
+
+</div>
+
+</body>
+</html>

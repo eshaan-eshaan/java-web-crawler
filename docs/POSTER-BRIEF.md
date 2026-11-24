@@ -19,7 +19,7 @@ differ, the built poster wins.
 > **2026-11-25 update:** milestones 3 and 4 are built, so the poster now shows *Politeness & Resilience* and
 > the *Web Dashboard* as **BUILT** (solid); only the crawl graph and Watchtower remain *planned* (stated in the
 > footnote). The engine mini-diagram's fourth box is now "robots.txt · page budget" (admission by the dispatcher),
-> the stack tile "HikariCP" became "Flyway", and the outcome bullets read 199 tests. The tables below describe the
+> the stack tile "HikariCP" became "Flyway", and the outcome bullets read 200 tests. The tables below describe the
 > original (milestone 2) content; use the poster for the current wording.
 
 ---
