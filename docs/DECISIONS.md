@@ -229,6 +229,12 @@ notice; a crawler that does not run scripts must read the content where it sits.
 (`S:<number>`) are un-hidden before cleaning; ordinary hidden blocks stay hidden (both cases are tested). The same page
 now yields 83 clean paragraphs. Lesson: test on real sites, not only on pages you wrote yourself.
 
+The same crawl also met a limit that no extractor can fix: the other nine pages it fetched from that site (home page,
+docs) are drawn entirely in the browser. For those the server sends a `<body>` that is only empty
+`<template data-dgst="BAILOUT_TO_CLIENT_SIDE_RENDERING">` markers (about 450 characters of markup, no paragraph, no link; the
+real content exists only as script data). They are stored with 0 characters and 0 links, which is the correct answer for a
+crawler that does not run JavaScript, and the clearest real example of why a Playwright fallback exists.
+
 *Honest limit:* it is a heuristic. It will occasionally keep a stray caption or lose a short sidebar note. And anything a
 page draws with JavaScript *after* loading (for example the interactive demo on that same page) is invisible to it - the
 documented reason a headless-browser fallback (Playwright) would be the next step. Boilerpipe or Readability4J are
