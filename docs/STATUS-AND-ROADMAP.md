@@ -2,12 +2,38 @@
 
 | | |
 |---|---|
-| **Report date** | 2026-09-18 |
+| **Report date** | 2026-09-18 · **updated 2026-11-25** (see the banner below) |
 | **Project start** | 2026-09-03 · self-paced, no fixed submission date |
-| **Repo state** | `main` @ `6515561`, working tree clean, 5 commits, ~1,800 lines of Java |
-| **Milestone** | 1 of 6 complete · Milestone 2 (concurrency) is next |
+| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 199 tests, deployable |
+| **Milestone** | **4 of 6 complete.** Milestones 5 (crawl graph, Watchtower) and 6 (stretch) are designed, not built, by decision. |
 | **Owner** | Eshaan (sole developer) |
-| **Companion docs** | `README.md` · `docs/PRD.md` · `swing-prototype/README.md` |
+| **Companion docs** | `README.md` · `docs/PRD.md` · `docs/DECISIONS.md` · `docs/DEPLOY.md` · `demo-site/README.md` · `swing-prototype/README.md` |
+
+> ### Update 2026-11-25 — milestones 3 and 4 delivered
+>
+> The sections below are the **2026-09-18 report**, kept as written because the debug log and
+> security analysis are part of the project's story. What changed since:
+>
+> | Milestone | Result |
+> |---|---|
+> | **2** Concurrency | ✅ done 2026-10-05 (and PostgreSQL-only, 2026-11-22) |
+> | **3** Politeness & resilience | ✅ **done 2026-11-24** — robots.txt (RFC 9309 parser), per-host pacing, retry with backoff, circuit breaker, sitemap seeding, size/content-type guards. 108 new tests. |
+> | **4** Content, API, search, dashboard, deploy | ✅ **done 2026-11-25** — boilerplate-stripping extractor, ranked PostgreSQL full-text search, full REST API with one error shape, API key, CSV report, browser dashboard, Dockerfile, Render blueprint, CI, Flyway migrations. |
+> | **5** Graph + Watchtower | ⬜ not built (designed: `docs/DECISIONS.md` §11) |
+> | **6** Stretch | ⬜ not built |
+>
+> **Known-issue ledger (section 3.2) — closed since the report:** K4 (size/content-type guard), K6 (bad URLs are
+> now rejected with a clear 400), K7 (search runs on real PostgreSQL), K8 (Flyway + `validate`), K9 (`PORT`),
+> K10 (`@RestControllerAdvice`), K12 (extractor edge-case tests), K14 (`CrawlerProperties.defaults()`), K15
+> (jobs left RUNNING by a crash are marked FAILED at start-up), K17 (non-HTML answers are recorded, never parsed).
+> **Still open:** K16 — DNS rebinding (accepted and documented, `docs/DECISIONS.md` §8); K13 stays true by
+> design (the Swing prototype shows simulated data).
+>
+> **Security table (section 4):** S1 SSRF ✅ guard on every hop incl. robots/sitemap fetches · S2 DoS ✅ caps, size
+> limit, total-time watchdog · S3 politeness ✅ · S4 stored XSS ✅ text-only rendering + CSP + a test that guards the
+> script · S5 open API ✅ API key (demo-grade) · S7 search injection ✅ `websearch_to_tsquery` + bound parameter ·
+> S8 ✅ actuator limited to health/info · S9 ✅ Dependabot · S10 log injection ✅ URLs are normalised before logging.
+> S6 (webhooks) does not apply: Watchtower is not built.
 
 ---
 
@@ -19,10 +45,10 @@
 | — | Swing demo prototype (login, control panel, results + CSV) | ✅ Done 2026-09-09 | `6b7b5fb`, `6515561` — run end-to-end, screenshots taken |
 | — | Documentation (README, PRD, explainer) | ✅ Done | `9297d14`, `b8849de` + two published pages |
 | 2 | Concurrency (JDBC layer, frontier, virtual threads, termination) | ✅ **Done** 2026-10-05 | 36/36 tests green; live crawl of a 30-page site: 24 pages in 6 of 6 identical runs, `maxPages` exact, SSRF guard refuses localhost / metadata / LAN seeds |
-| 3 | Politeness & resilience | ⬜ Not started | — |
-| 4 | Content, full API, search, dashboard, **deploy** | ⬜ Not started | — |
-| 5 | Crawl graph + Watchtower | ⬜ Not started | — |
-| 6 | Stretch (Playwright) | ⬜ Not started | only if 1–5 finish early |
+| 3 | Politeness & resilience | ✅ **Done** 2026-11-24 | robots.txt, pacing, retry/backoff, circuit breaker, sitemap seeding; 144 tests green |
+| 4 | Content, full API, search, dashboard, **deploy** | ✅ **Done** 2026-11-25 | ranked full-text search, REST API, dashboard, Docker/Render/CI files; all tests green |
+| 5 | Crawl graph + Watchtower | ⬜ Not built | designed, see `docs/DECISIONS.md` §11 |
+| 6 | Stretch (Playwright) | ⬜ Not built | documented limitation |
 
 **Headline:** the plumbing is proven and the demo front-end exists; everything that makes the project *advanced* — the concurrent frontier, politeness, and the two showcase features — is still ahead. The build order is fixed and each milestone is gated by its tests; the pace is the developer's own. §6 has the sequence.
 

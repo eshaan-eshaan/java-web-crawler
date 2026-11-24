@@ -4,11 +4,11 @@
 |---|---|
 | **Project** | Concurrent Web Crawler & Content Extractor |
 | **Course** | Advanced Java |
-| **Version** | 1.0 |
-| **Date** | 2026-09-09 |
+| **Version** | 1.1 |
+| **Date** | 2026-09-09 (updated 2026-11-25) |
 | **Owner** | Eshaan (sole developer) |
-| **Status** | Active — Milestone 1 complete |
-| **Related** | `crawler-project-handoff.md` (engineering design spec), `README.md` |
+| **Status** | **Milestones 1–4 complete** (crawler, politeness & resilience, search, API, dashboard, deployment files). Milestone 5 (crawl graph, Watchtower) and 6 (stretch) are designed but not built — see §11 and `docs/DECISIONS.md`. |
+| **Related** | `crawler-project-handoff.md` (engineering design spec), `README.md`, `docs/DECISIONS.md`, `docs/DEPLOY.md` |
 
 ---
 
@@ -280,10 +280,10 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
 
 | Entity | Fields | Notes |
 |---|---|---|
-| **CrawlJob** | id, seedUrls, maxDepth, maxPages, domainScope, status, errorCount, createdAt | One per crawl request |
-| **Page** | id, crawlJobId (FK), url, domain, fetchedAt, httpStatus, depth, cleanText, contentFingerprint | Unique on `(crawlJobId, url)` — the dedup mechanism |
+| **CrawlJob** | id, seedUrls, maxDepth, maxPages, domainScope, status, errorCount, robotsSkipped, circuitSkipped, retryCount, sitemapUrls, createdAt | One per crawl request; the counters explain why fewer pages were stored than links seen |
+| **Page** | id, crawlJobId (FK), url, domain, fetchedAt, httpStatus, depth, contentType, title, cleanText, contentFingerprint, *searchVector* | Unique on `(crawlJobId, url)` — the dedup mechanism. `searchVector` is a `tsvector` that PostgreSQL maintains itself (generated column + GIN index) |
 | **Link** | id, sourcePageId (FK), targetUrl, discoveredAt | Edges for the crawl graph |
-| **DomainState** | domain (PK), lastFetchedAt, cachedRobotsRules, crawlDelaySeconds | Per-domain politeness cache |
+| **DomainState** | domain (PK), lastFetchedAt, robotsFetchedAt, robotsStatus, cachedRobotsRules, crawlDelaySeconds, sitemapUrls, breakerState, consecutiveFailures, breakerOpenedAt, updatedAt | Per-host politeness memory: the robots.txt that was fetched and the state of the host's circuit breaker |
 | **WatchTarget** | id, url, checkIntervalSeconds, lastFingerprint, lastCheckedAt, notifyWebhookUrl | One watched URL, checked forever |
 | **PageSnapshot** | id, watchTargetId (FK), capturedAt, contentText, fingerprint | Fetch history for one watched URL; feeds the diff view and adaptive recrawl |
 
@@ -293,18 +293,29 @@ Relationships: `CrawlJob 1—* Page`, `Page 1—* Link`, `WatchTarget 1—* Page
 
 ## 9. API specification (v1)
 
+Built (Milestones 1–4). Every error has one shape: `{status, error, message, path, timestamp, fieldErrors?}`.
+Anything that changes state needs the `X-API-Key` header when the server has a key configured.
+
 | Method | Path | Request | Response |
 |---|---|---|---|
-| `POST` | `/crawls` | `{seedUrls[], maxDepth, maxPages, domainScope}` | `201 {jobId, status}` |
-| `GET` | `/crawls/{jobId}` | — | `{jobId, status, pagesFetched, pagesQueued, inFlight, errorCount}` |
+| `POST` | `/crawls` | `{seedUrls[], maxDepth ≤10, maxPages ≤5000, domainScope}` | `201 {jobId, status}` + `Location` · `400` bad input / refused URL · `401` no key · `429` too many crawls running |
+| `GET` | `/crawls?limit=` | — | the latest crawls, newest first, with live counters |
+| `GET` | `/crawls/{jobId}` | — | `{jobId, status, seedUrls, maxDepth, maxPages, domainScope, createdAt, pagesFetched, pagesQueued, inFlight, errorCount, robotsSkipped, circuitSkipped, retries, sitemapUrls}` |
 | `POST` | `/crawls/{jobId}/cancel` | — | `202 {jobId, result}` · `409` if not running · `404` if unknown |
-| `GET` | `/crawls/{jobId}/pages?limit=&offset=` | paging | `[{id, url, httpStatus, depth, fetchedAt}]` |
-| `GET` | `/crawls/{jobId}/pages?query=` | query string | ranked list of `{pageId, url, snippet, score}` |
-| `GET` | `/pages/{id}` | — | `{id, url, fetchedAt, httpStatus, cleanText}` |
+| `GET` | `/crawls/{jobId}/pages?query=&limit=&offset=` | optional full-text query: plain words, `"phrases"`, `OR`, `-excluded` | `{query, total, limit, offset, results:[{id, url, title, httpStatus, depth, fetchedAt, rank?, snippet?}]}` — best match first; snippets mark matches with `«…»` |
+| `GET` | `/crawls/{jobId}/export.csv` | — | CSV report of every crawled URL (UTF-8, formula-injection safe) |
+| `GET` | `/pages/{id}` | — | `{id, jobId, url, domain, title, httpStatus, depth, contentType, fetchedAt, cleanText, linkCount, links[]}` |
+| `GET` | `/domains?limit=` | — | what is known about each site: robots.txt outcome, crawl-delay, sitemaps, circuit-breaker state |
+| `GET` | `/actuator/health` | — | `{status:"UP"}` |
+| `GET` | `/` | — | the dashboard (static HTML + JS, no build step) |
+
+Designed, not built (Milestone 5):
+
+| Method | Path | Request | Response |
+|---|---|---|---|
 | `GET` | `/crawls/{jobId}/graph` | — | `{nodes:[{id,url,domain}], edges:[{source,target}]}` |
 | `POST` | `/watch` | `{url, checkIntervalSeconds, notifyWebhookUrl}` | `201 {watchId}` |
 | `GET` | `/watch/{id}/history` | — | `{snapshots:[...], diffs:[{from,to,htmlDiff}]}` |
-| `GET` | `/actuator/health` | — | `{status:"UP"}` |
 
 ---
 
@@ -336,16 +347,17 @@ Relationships: `CrawlJob 1—* Page`, `Page 1—* Link`, `WatchTarget 1—* Page
 | # | Milestone | Acceptance criteria | Status |
 |---|---|---|---|
 | 1 | **Core pipeline** | Spring Boot skeleton; `CrawlJob` + `Page` entities; single-threaded fetch of a seed URL with JSoup; clean text saved to DB; end-to-end test green. | ✅ Done (2026-09-03) |
-| 2 | **Concurrency** | Frontier queue; virtual-thread executor; link extraction feeding the frontier; in-flight-count termination detection; DB-constraint dedup; `Semaphore` cap. Test: a small multi-page site is fully crawled and terminates cleanly. | Not started |
-| 3 | **Politeness & resilience** | Per-domain rate limiter; `robots.txt` fetch/cache/check; sitemap parsing with `lastmod` ordering; retry/backoff; per-domain circuit breaker. Test: disallowed paths skipped; a flaky domain trips the breaker. | Not started |
-| 4 | **Content & API** | Boilerplate-stripping extraction; full REST surface; Postgres full-text search on the pages endpoint; dashboard. Test: search returns ranked results. | Not started |
-| 5 | **Special features** | Graph endpoint + client-side render; `FingerprintService` (SimHash); `PageSnapshot`; `WatchTarget`; scheduler; webhook; diff view. Test: a simulated content change fires the webhook and produces a diff. | Not started |
-| 6 | **Stretch** | Playwright fallback for one JS-heavy site. Only if 1–5 are done with time to spare. | Not started |
+| 2 | **Concurrency** | Frontier queue; virtual-thread executor; link extraction feeding the frontier; in-flight-count termination detection; DB-constraint dedup; `Semaphore` cap. Test: a small multi-page site is fully crawled and terminates cleanly. | ✅ Done (2026-10-05) |
+| 3 | **Politeness & resilience** | Per-domain rate limiter; `robots.txt` fetch/cache/check; sitemap parsing with `lastmod` ordering; retry/backoff; per-domain circuit breaker. Test: disallowed paths skipped; a flaky domain trips the breaker. | ✅ Done (2026-11-24) — 108 new tests, incl. robots parser, backoff, breaker state machine, pacing, sitemap ordering |
+| 4 | **Content & API** | Boilerplate-stripping extraction; full REST surface; Postgres full-text search on the pages endpoint; dashboard. Test: search returns ranked results. | ✅ Done (2026-11-25) — extractor, ranked search, CSV, error shape, API key, dashboard, Dockerfile/Render/CI |
+| 5 | **Special features** | Graph endpoint + client-side render; `FingerprintService` (SimHash); `PageSnapshot`; `WatchTarget`; scheduler; webhook; diff view. Test: a simulated content change fires the webhook and produces a diff. | ⬜ Not built — designed (see §5.6, §9). The `link` table already stores every edge the graph needs. |
+| 6 | **Stretch** | Playwright fallback for one JS-heavy site. Only if 1–5 are done with time to spare. | ⬜ Not built — documented as a known limitation |
 
-**Whole-project "done":** deployed to a public URL; a live crawl of a real site
-completes in the demo; the graph renders; a watchtower change fires a visible
-Discord alert; the report explains the concurrency design and the known scaling
-ceiling.
+**Whole-project "done" (as scoped on 2026-11-24: milestones 1–4):** a deployable
+service (Docker image, Render blueprint, CI) with a dashboard; a live crawl of a
+site completes politely, survives failures, and can be searched with ranked
+results and exported. The report explains the concurrency design and the known
+scaling ceiling. The crawl graph and Watchtower remain as documented future work.
 
 ---
 

@@ -12,9 +12,15 @@ Brief for the Claude Design canvas. Draft v1 · facts verified 2026-11-22 agains
 Copy its *structure* only — never its text, names, logo, colours or project content. The
 structure is spelled out in §2, so this brief works without the photo.
 
-**Built version (2026-11-22):** `docs/poster/poster.html` (editable page — click any text), `poster-A1.pdf`
-(print-ready, 841 × 594 mm) and `poster-preview.png`. This brief is kept in sync with it; if they ever
+**Built version (2026-11-22, updated 2026-11-25):** `docs/poster/poster.html` (editable page — click any text),
+`poster-A1.pdf` (print-ready, 841 × 594 mm) and `poster-preview.png`. If this brief and the poster ever
 differ, the built poster wins.
+
+> **2026-11-25 update:** milestones 3 and 4 are built, so the poster now shows *Politeness & Resilience* and
+> the *Web Dashboard* as **BUILT** (solid); only the crawl graph and Watchtower remain *planned* (stated in the
+> footnote). The engine mini-diagram's fourth box is now "robots.txt · page budget" (admission by the dispatcher),
+> the stack tile "HikariCP" became "Flyway", and the outcome bullets read 199 tests. The tables below describe the
+> original (milestone 2) content; use the poster for the current wording.
 
 ---
 

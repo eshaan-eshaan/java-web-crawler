@@ -123,6 +123,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
 .lk .al{line-height:1.15}
 .strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:6px 14px;border-radius:10px;
   border:2px dashed var(--gold-line);background:#fff}
+.strip.built{border:2px solid var(--teal-line);background:var(--teal-tint)}
 .strip .nl{font-size:21px}
 .chd .lg{margin-left:auto;display:flex;gap:22px;font:400 18px/1 var(--f-body);color:#fff}
 .chd .lg>span{display:inline-flex;align-items:center;gap:8px}
@@ -274,7 +275,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
           <li class="ed">Crawl concurrently from seed URLs within depth, page and domain limits.</li>
           <li class="ed">Detect completion correctly while workers keep adding new links.</li>
           <li class="ed">Save pages and links atomically in PostgreSQL with JDBC transactions.</li>
-          <li class="ed">Block unsafe URLs now; add robots.txt, rate limits and retries next.</li>
+          <li class="ed">Stay safe and polite: SSRF guard, robots.txt, pacing, retries.</li>
         </ul></div>
       </section>
 
@@ -309,11 +310,11 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
           <div class="arow">
             <div class="node"><div><div class="nl ed">Java Swing Desktop Prototype</div><div class="ns ed">login &middot; control panel &middot; results + CSV</div></div>
               <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
-            <div class="node planned"><div><div class="nl ed">Web Dashboard + Graph</div><div class="ns ed">search &middot; link-graph view</div></div>
-              <span class="tag planned"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span class="ed">PLANNED</span></span></div>
+            <div class="node"><div><div class="nl ed">Web Dashboard</div><div class="ns ed">live progress &middot; ranked search &middot; CSV</div></div>
+              <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
           </div>
           <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">REST &middot; JSON</span></div>
-          <div class="node"><div><span class="nl ed">Spring Boot 4.1.1 REST API</span> <span class="ns ed">&nbsp;Bean Validation &middot; 5 endpoints &middot; async job start</span></div>
+          <div class="node"><div><span class="nl ed">Spring Boot 4.1.1 REST API</span> <span class="ns ed">&nbsp;Validation &middot; 9 endpoints &middot; API key &middot; async jobs</span></div>
             <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
           <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">starts job</span></div>
           <div class="eng">
@@ -322,15 +323,15 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
             <div class="lk"><span class="al ed">HttpClient + JSoup</span><svg class="ic" aria-hidden="true"><use href="#i-lr"/></svg></div>
             <div class="node"><div><div class="nl ed">Public Websites</div><div class="ns ed">HTTP / HTTPS</div></div></div>
           </div>
-          <div class="strip"><div><span class="nl ed">Politeness &amp; Resilience</span> <span class="ns ed">&nbsp;robots.txt &middot; rate limiter &middot; retry &middot; circuit breaker</span></div>
-            <span class="tag planned"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span class="ed">PLANNED</span></span></div>
+          <div class="strip built"><div><span class="nl ed">Politeness &amp; Resilience</span> <span class="ns ed">&nbsp;robots.txt &middot; rate limiter &middot; retry &middot; circuit breaker</span></div>
+            <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
           <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">JDBC</span></div>
           <div class="node"><div><span class="nl ed">JDBC Data Layer &middot; HikariCP</span> <span class="ns ed">&nbsp;PageJdbcDao: transactions &middot; batch inserts &middot; SQLState</span></div>
             <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
           <div class="arr"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="al ed">SQL</span></div>
-          <div class="node"><div><span class="nl ed">PostgreSQL 16 (Docker)</span> <span class="ns ed">&nbsp;jobs &middot; pages &middot; links &middot; Hibernate creates the schema</span></div>
+          <div class="node"><div><span class="nl ed">PostgreSQL 16 (Docker)</span> <span class="ns ed">&nbsp;jobs &middot; pages &middot; links &middot; full-text search &middot; Flyway</span></div>
             <span class="tag built"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ed">BUILT</span></span></div>
-          <p class="fn ed">Swing is the earlier GUI stage (simulated data); the web dashboard, graph and Watchtower are planned.</p>
+          <p class="fn ed">Planned next: crawl graph and Watchtower. Swing is the earlier GUI stage (simulated data).</p>
         </div>
       </section>
 
@@ -340,9 +341,9 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
           <ol class="wf">
             <li><span class="n">1</span><span class="ed">User submits seeds, depth and page limit</span></li>
             <li><span class="n">2</span><span class="ed">API validates; UrlGuard checks every URL</span></li>
-            <li><span class="n">3</span><span class="ed">Frontier queues URLs; skips repeats</span></li>
-            <li><span class="n">4</span><span class="ed">Virtual threads fetch pages in parallel</span></li>
-            <li><span class="n">5</span><span class="ed">JSoup extracts text and new links</span></li>
+            <li><span class="n">3</span><span class="ed">Frontier queues URLs; robots.txt is checked</span></li>
+            <li><span class="n">4</span><span class="ed">Virtual threads fetch politely, with retries</span></li>
+            <li><span class="n">5</span><span class="ed">JSoup keeps readable text and new links</span></li>
             <li><span class="n">6</span><span class="ed">One JDBC transaction saves page + links</span></li>
             <li><span class="n">7</span><span class="ed">Job ends when nothing is queued or running</span></li>
           </ol>
@@ -360,7 +361,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
               <svg class="ic ma" style="top:93px" aria-hidden="true"><use href="#i-down"/></svg>
               <div class="mn" style="top:112px"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span class="ed">Frontier &middot; BFS levels</span></div>
               <svg class="ic ma" style="top:149px" aria-hidden="true"><use href="#i-down"/></svg>
-              <div class="mn" style="top:168px"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg><span class="ed">Semaphore &middot; max 50</span></div>
+              <div class="mn" style="top:168px"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg><span class="ed">robots.txt &middot; page budget</span></div>
               <svg class="ic ma" style="top:205px" aria-hidden="true"><use href="#i-down"/></svg>
               <div class="mn hot" style="top:224px"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><span class="ed">Virtual-thread worker</span></div>
               <svg class="loop" width="360" height="262" viewBox="0 0 360 262" aria-hidden="true"><defs><marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M290 243H308V75H294" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#mk)"/></svg>
@@ -370,7 +371,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
               <li class="ed"><span class="k">pending = queued + in-flight</span>: counted before a task is queued, retired only after it finishes.</li>
               <li class="ed">Links wait for the next level: breadth-first, so depth = shortest path.</li>
               <li class="ed">Seen-set and DB key <span class="k">(job, url)</span> stop any page being stored twice.</li>
-              <li class="ed">A Semaphore caps live requests; virtual threads make waiting cheap.</li>
+              <li class="ed">A Semaphore caps live requests (50); waiting costs a parked virtual thread.</li>
               <li class="ed"><span class="k">maxPages</span>, cancel and a time budget end a job cleanly.</li>
             </ul>
           </div>
@@ -386,11 +387,11 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
       <section class="card">
         <div class="chd"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><h2 class="ed">Core Modules</h2></div>
         <div class="cbd"><ul class="bl">
-          <li class="ed">REST API &amp; validation</li>
+          <li class="ed">REST API, dashboard &amp; validation</li>
           <li class="ed">Crawl orchestration &amp; job lifecycle</li>
           <li class="ed">Frontier queue &amp; concurrency</li>
-          <li class="ed">Fetching, parsing &amp; URL safety</li>
-          <li class="ed">JDBC persistence (PostgreSQL)</li>
+          <li class="ed">Politeness: robots, pacing, retries, breaker</li>
+          <li class="ed">Extraction, JDBC &amp; full-text search</li>
         </ul></div>
       </section>
 
@@ -402,7 +403,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><span class="ed">JDBC</span></div>
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-db"/></svg><span class="ed">PostgreSQL 16</span></div>
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sprout"/></svg><span class="ed">Spring Boot 4.1.1</span></div>
-          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-waypoints"/></svg><span class="ed">HikariCP</span></div>
+          <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-waypoints"/></svg><span class="ed">Flyway</span></div>
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-filecode"/></svg><span class="ed">JSoup</span></div>
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-lr"/></svg><span class="ed">HttpClient</span></div>
           <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-container"/></svg><span class="ed">Docker</span></div>
@@ -417,9 +418,9 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
         <div class="cbd"><ul class="bl">
           <li class="ed">Virtual-thread engine, 50-request in-flight cap.</li>
           <li class="ed">Reproducible crawls: same 24 pages in 6 of 6 runs.</li>
-          <li class="ed">Atomic JDBC saves: page + links commit or roll back.</li>
-          <li class="ed">SSRF guard blocks localhost and private addresses.</li>
-          <li class="ed">36 tests; integration runs on throwaway PostgreSQL.</li>
+          <li class="ed">Atomic JDBC saves; ranked PostgreSQL full-text search.</li>
+          <li class="ed">Polite and resilient: robots.txt, retries, circuit breaker.</li>
+          <li class="ed">SSRF guard; 199 tests on throwaway PostgreSQL.</li>
         </ul></div>
       </section>
 
@@ -428,8 +429,8 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
         <div class="cbd"><ul class="bl">
           <li class="ed">Challenge: knowing when a crawl is finished while workers keep adding new links.</li>
           <li class="ed">Challenge: depth varied with thread timing; fixed with breadth-first levels.</li>
-          <li class="ed">Next: robots.txt, rate limits, retries, search, dashboard.</li>
-          <li class="ed">Future: Watchtower change alerts; distributed frontier.</li>
+          <li class="ed">Challenge: skip a failing site quickly instead of retrying it forever.</li>
+          <li class="ed">Future: crawl graph, Watchtower change alerts, distributed frontier.</li>
         </ul></div>
       </section>
 
@@ -438,7 +439,7 @@ h1{margin:0;font:700 98px/1 var(--f-head);letter-spacing:.03em;text-transform:up
 
   <!-- ============================ FOOTER ============================ -->
   <footer class="ftr">
-    <div class="ftr-l"><p class="ed"><b>Conclusion:</b> Java Web Crawler turns core Advanced Java ideas &mdash; JDBC transactions, concurrency and REST &mdash; into a working, safe, tested crawler ready to grow into a polite, searchable, change-watching platform.</p></div>
+    <div class="ftr-l"><p class="ed"><b>Conclusion:</b> Java Web Crawler turns core Advanced Java ideas &mdash; JDBC transactions, concurrency and REST &mdash; into a working, safe, polite, searchable and tested crawler, ready to grow into a change-watching platform.</p></div>
     <div class="ftr-r">
       <svg class="ic" aria-hidden="true"><use href="#i-branch"/></svg>
       <div><div class="g1 ed">GitHub: github.com/<span class="ph">[your-username]</span>/java-web-crawler</div>
