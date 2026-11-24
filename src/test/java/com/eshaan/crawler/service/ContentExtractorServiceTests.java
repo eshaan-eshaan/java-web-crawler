@@ -146,6 +146,34 @@ class ContentExtractorServiceTests {
     }
 
     @Test
+    void contentThatAStreamingFrameworkShipsInsideAHiddenSegmentIsStillRead() {
+        // Shaped like a real Next.js page: the whole app sits in <div hidden id="S:0">, moved into place by a script.
+        ExtractedContent page = extract("<html><head><title>Coverflow</title></head><body>"
+                + "<nav><a href=\"/a\">Menu one</a> <a href=\"/b\">Menu two</a></nav>"
+                + "<template id=\"B:0\"></template>"
+                + "<div hidden id=\"S:0\"><div><main><h2>Coverflow Gallery</h2><p>" + LONG_PROSE + "</p>"
+                + "<p hidden>this paragraph is genuinely hidden</p></main></div></div>"
+                + "<script>$RC(\"B:0\",\"S:0\")</script></body></html>");
+
+        assertContains(page.cleanText(), "qubits, which can be zero");
+        assertContains(page.cleanText(), "Coverflow Gallery");
+        assertMissing(page.cleanText(), "Menu one");
+        assertMissing(page.cleanText(), "genuinely hidden");
+    }
+
+    @Test
+    void anOrdinaryHiddenBlockStillStaysHiddenEvenIfItHasAnId() {
+        ExtractedContent page = extract("<html><body><article><p>" + LONG_PROSE + "</p></article>"
+                + "<div hidden id=\"cookie-settings\"><p>Secret settings panel that is never shown to visitors, "
+                + "with commas, and plenty of words in it.</p></div>"
+                + "<div hidden id=\"S:abc\"><p>not a React segment id, so it stays hidden</p></div></body></html>");
+
+        assertContains(page.cleanText(), "qubits");
+        assertMissing(page.cleanText(), "Secret settings");
+        assertMissing(page.cleanText(), "not a React segment");
+    }
+
+    @Test
     void mainIsNarrowedToTheArticleInsideIt() {
         ExtractedContent page = extract("<html><body><main><article><p>" + LONG_PROSE + " " + LONG_PROSE + "</p></article>"
                 + "<div class=\"more-stories\"><p>Another story you might like, with a short teaser, nothing more.</p></div>"

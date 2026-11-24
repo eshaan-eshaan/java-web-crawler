@@ -20,7 +20,7 @@ public record CrawlerProperties(
     public static CrawlerProperties defaults() {
         return new CrawlerProperties(
                 new Fetch(10_000, 15_000, 30_000,
-                        "EshaanCrawler/0.1 (Advanced Java project; +https://github.com/eshaan)", 5, 2_097_152),
+                        "EshaanCrawler/0.1 (Advanced Java course project; respects robots.txt)", 5, 2_097_152),
                 new Engine(50, 200, 1_800, 500, false, 300_000, 5_000, 10),
                 new Politeness(1_000, 30_000, true, 24, 60, true, 10, 2_000, 10_485_760),
                 new Retry(3, 500, 10_000),
@@ -59,7 +59,7 @@ public record CrawlerProperties(
             @DefaultValue("15000") int requestTimeoutMs,
             /** Hard limit for the whole exchange including the body: stops slow-drip servers. */
             @DefaultValue("30000") int totalTimeoutMs,
-            @DefaultValue("EshaanCrawler/0.1 (Advanced Java project; +https://github.com/eshaan)")
+            @DefaultValue("EshaanCrawler/0.1 (Advanced Java course project; respects robots.txt)")
             String userAgent,
             @DefaultValue("5") int maxRedirects,
             /** Bodies larger than this are cut off (a crawler must not trust the server's size). */

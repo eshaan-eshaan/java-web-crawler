@@ -221,7 +221,17 @@ elements, and anything whose class/id looks like furniture - `cookie-banner`, `s
 inside them: long paragraphs, commas, little link text); **write paragraphs** (blank line between blocks, link-only fragments dropped,
 a heading with nothing under it dropped); **never return nothing** (fall back to the plain body text).
 
-*Honest limit:* it is a heuristic. It will occasionally keep a stray caption or lose a short sidebar note. Boilerpipe or Readability4J are
+*A real-world check (2026-11-25):* pointing the crawler at a modern Next.js site (a component-library page) exposed a
+genuine bug. The page came back as one 2,700-character blob of menu text instead of its article. Cause: React
+"streaming" pages ship the real content inside `<div hidden id="S:0">` and move it into place with a tiny script, and the
+extractor's rule "drop everything marked `hidden`" threw away the whole page. A browser runs the script, so people never
+notice; a crawler that does not run scripts must read the content where it sits. Fix: segments with a React streaming id
+(`S:<number>`) are un-hidden before cleaning; ordinary hidden blocks stay hidden (both cases are tested). The same page
+now yields 83 clean paragraphs. Lesson: test on real sites, not only on pages you wrote yourself.
+
+*Honest limit:* it is a heuristic. It will occasionally keep a stray caption or lose a short sidebar note. And anything a
+page draws with JavaScript *after* loading (for example the interactive demo on that same page) is invisible to it - the
+documented reason a headless-browser fallback (Playwright) would be the next step. Boilerpipe or Readability4J are
 the library alternatives; writing it directly shows the idea. The tests use pages shaped like real ones (news article with menu,
 cookie banner, sidebar, footer; div-soup with no semantic tags; a megabyte of inline script; unclosed tags).
 

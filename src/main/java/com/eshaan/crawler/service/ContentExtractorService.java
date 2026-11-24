@@ -117,7 +117,24 @@ public class ContentExtractorService {
 
     // ------------------------------------------------------------------ step 1: remove furniture
 
+    /**
+     * React / Next.js "streaming" pages send their real content inside {@code <div hidden id="S:0">}
+     * and move it into place with a tiny script ({@code $RC("B:0","S:0")}). A browser runs that script, so
+     * people see the content; this crawler does not, so it has to read the content where it sits.
+     * Without this, the {@code hidden} rule below would throw away the entire page.
+     */
+    private static final Pattern STREAMED_SEGMENT_ID = Pattern.compile("S:\\d+");
+
+    private static void revealStreamedContent(Element body) {
+        for (Element segment : body.select("[hidden]")) {
+            if (STREAMED_SEGMENT_ID.matcher(segment.id()).matches()) {
+                segment.removeAttr("hidden");
+            }
+        }
+    }
+
     private static void removeFurniture(Element body) {
+        revealStreamedContent(body);
         body.select(NEVER_CONTENT).remove();
 
         for (Element element : new ArrayList<>(body.getAllElements())) {
