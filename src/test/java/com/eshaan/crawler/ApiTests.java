@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.eshaan.crawler.fingerprint.SimHash;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -236,6 +237,12 @@ class ApiTests {
             assertEquals(2, page.get("linkCount").asInt());
             assertEquals(site.url("/boats"), page.get("links").get(0).asText());
             assertEquals("text/html", page.get("contentType").asText());
+
+            // the crawler fingerprinted the text it stored (PRD FR-6)
+            String fingerprint = page.get("contentFingerprint").asText();
+            assertTrue(fingerprint.matches("[0-9a-f]{16}"), "16 hex digits expected, was: " + fingerprint);
+            assertEquals(SimHash.fingerprint(page.get("cleanText").asText()), fingerprint,
+                    "the stored fingerprint must be the SimHash of the stored text");
 
             // the CSV report
             Reply csv = get("/crawls/" + id + "/export.csv");

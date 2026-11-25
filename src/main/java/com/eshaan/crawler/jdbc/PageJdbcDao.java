@@ -52,8 +52,9 @@ public class PageJdbcDao {
     private static final String SQLSTATE_UNIQUE_VIOLATION = "23505";
 
     private static final String INSERT_PAGE =
-            "INSERT INTO page (crawl_job_id, url, domain, fetched_at, http_status, depth, content_type, title, clean_text) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            "INSERT INTO page (crawl_job_id, url, domain, fetched_at, http_status, depth, content_type, title, clean_text, "
+                    + "content_fingerprint) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String INSERT_LINK =
             "INSERT INTO link (source_page_id, target_url, discovered_at) VALUES (?, ?, ?)";
@@ -73,7 +74,8 @@ public class PageJdbcDao {
 
     private static final String SELECT_PAGE =
             "SELECT p.id, p.crawl_job_id, p.url, p.domain, p.title, p.http_status, p.depth, p.content_type, "
-                    + "p.fetched_at, p.clean_text, (SELECT COUNT(*) FROM link l WHERE l.source_page_id = p.id) AS link_count "
+                    + "p.fetched_at, p.clean_text, p.content_fingerprint, "
+                    + "(SELECT COUNT(*) FROM link l WHERE l.source_page_id = p.id) AS link_count "
                     + "FROM page p WHERE p.id = ?";
 
     /**
@@ -153,6 +155,7 @@ public class PageJdbcDao {
             ps.setString(7, page.contentType());             // null when the server sent no Content-Type
             ps.setString(8, page.title());                   // null for non-HTML and error responses
             ps.setString(9, page.cleanText());               // null is fine for non-HTML responses
+            ps.setString(10, page.contentFingerprint());     // SimHash of the text; null when there is no text
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {   // the auto-generated primary key
                 if (!keys.next()) {
@@ -261,6 +264,7 @@ public class PageJdbcDao {
                         rs.getString("content_type"),
                         rs.getTimestamp("fetched_at").toInstant(),
                         rs.getString("clean_text"),
+                        rs.getString("content_fingerprint"),
                         rs.getInt("link_count")));
             }
         } catch (SQLException e) {

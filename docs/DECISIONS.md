@@ -209,6 +209,38 @@ dashboard turns the markers into `<mark>` elements itself and writes everything 
 Extracted text is cut at a paragraph after 300,000 characters (also keeps a single `tsvector` far below PostgreSQL's 1 MB limit);
 links per page 500; search text 200 characters; result pages 200 rows; CSV export 10,000 rows.
 
+### 5.6 A fingerprint of every page (SimHash)
+*Code: `fingerprint/SimHash`, called by `PageProcessor`; stored in `page.content_fingerprint` (PRD FR-6)*
+
+Every stored page carries a 64-bit **SimHash** of its text, as 16 hex digits. A page with no text gets `NULL`, so empty
+pages never look like duplicates of each other.
+
+*Why not an ordinary hash?* SHA-256 of a text changes completely when one character does, so it can only answer
+"identical or not". With SimHash two fingerprints are compared by counting the bits in which they differ: a few bits
+means "nearly the same page", about 32 of 64 means "unrelated". How many bits move, measured on a 150-word sample page and
+on the real text of the page from the live-site check in section 6:
+
+| Change to the page | sample page | real page |
+|---|---|---|
+| same words, other capitals / spacing / punctuation | 0 | 0 |
+| a "last updated" stamp added | 3 | 2 |
+| a stamp and an advert line added | 7 | 5 |
+| one word replaced | 3 | 5 |
+| one paragraph rewritten (a third of the page) | 18 | - |
+| unrelated text | 34 | 31 |
+
+An ordinary hash moves about half of its bits whatever the change (SHA-256 on the real page: 47-55%).
+
+*How:* lower-case words, then windows of 3 words ("shingles", so a little word order counts), then a 64-bit hash of each
+(FNV-1a plus the murmur3 finaliser); every shingle votes +1 or -1 on each of the 64 bits and the majority decides each bit.
+About 100 lines, written by hand to show the mechanism. A test pins one known value, because changing the recipe would make
+every stored fingerprint incomparable with the new ones.
+
+*Honest limit:* SimHash says **how much** changed, not **whether it matters**. On pages this short a timestamp and an advert
+(5-7 bits) move as many bits as one replaced word (3-5 bits), so no single threshold separates them. A Watchtower built on it
+would need a threshold per watched page (0 = alert on any change); an ordinary hash beside it answers "did anything change
+at all?". Pages stored before this was added (older test crawls) simply have no fingerprint.
+
 ---
 
 ## 6. Content extraction
@@ -318,7 +350,7 @@ Milestones 5 and 6 were left out on purpose (scope was set to milestones 1-4). T
 | Feature | Design | What already exists |
 |---|---|---|
 | **Crawl graph** | `GET /crawls/{id}/graph` returns pages as nodes and `link` rows as edges (capped at 500 nodes, highest in-degree first); drawn client-side with Cytoscape.js, coloured by depth. | Every edge is stored in `link` during the crawl. |
-| **Watchtower** | A `WatchTarget` (one URL, an interval) rechecked by a scheduler; the page text is fingerprinted with **SimHash** (a hash where *similar texts get similar bits*, so cosmetic changes - a rotating ad, a timestamp - stay below the alert threshold, unlike a plain hash); a real change saves a `PageSnapshot`, posts to a Discord webhook (behind the same SSRF guard) and shows an old-vs-new diff. Interval halves on change and doubles on quiet. | `Page.content_fingerprint` column; the fetch/extract pipeline; the SSRF guard. |
+| **Watchtower** | A `WatchTarget` (one URL, an interval) rechecked by a scheduler; the page text is fingerprinted with **SimHash** (a hash where *similar texts get similar bits*, so cosmetic changes - a rotating ad, a timestamp - stay below the alert threshold, unlike a plain hash - though on short pages that margin is thin, see section 5.6); a real change saves a `PageSnapshot`, posts to a Discord webhook (behind the same SSRF guard) and shows an old-vs-new diff. Interval halves on change and doubles on quiet. | Every page already stores its SimHash (section 5.6); the fetch/extract pipeline; the SSRF guard. |
 | Playwright for JS-rendered sites | One headless browser context per page fights the concurrency model and burns memory; kept as a documented single-site fallback. | The fetcher is behind one class, so a second implementation could be added for chosen hosts. |
 | Bloom-filter dedup, Redis/Kafka frontier | The "how would this scale?" answers: dedup off the single-DB unique constraint onto a distributed structure; a shared frontier across instances. | `FrontierQueue` and the unique constraint are the two pieces that would be replaced. |
 

@@ -36,7 +36,7 @@ class SearchTests {
 
     private long add(long job, String path, String title, String text) {
         return dao.savePageWithLinks(new NewPage(job, "http://s.test" + path, "s.test", Instant.now(), 200, 0,
-                "text/html", title, text), List.of("http://s.test/other")).orElseThrow();
+                "text/html", title, text, null), List.of("http://s.test/other")).orElseThrow();
     }
 
     private static List<String> paths(List<SearchHit> hits) {
@@ -152,9 +152,9 @@ class SearchTests {
         long job = newJob();
         add(job, "/zebra", "Zebra facts", "Nothing about stripes here.");
         dao.savePageWithLinks(new NewPage(job, "http://s.test/file.pdf", "s.test", Instant.now(), 200, 1,
-                "application/pdf", null, null), List.of());
+                "application/pdf", null, null, null), List.of());
         dao.savePageWithLinks(new NewPage(job, "http://s.test/gone", "s.test", Instant.now(), 404, 1,
-                null, null, null), List.of());
+                null, null, null, null), List.of());
 
         assertEquals(List.of("/zebra"), paths(dao.search(job, "zebra", 10, 0)));
         assertEquals(0, dao.countMatches(job, "pdf"));

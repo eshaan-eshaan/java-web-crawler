@@ -1,5 +1,6 @@
 package com.eshaan.crawler.service;
 
+import com.eshaan.crawler.fingerprint.SimHash;
 import com.eshaan.crawler.frontier.CrawlRun;
 import com.eshaan.crawler.frontier.UrlTask;
 import com.eshaan.crawler.jdbc.NewPage;
@@ -86,11 +87,13 @@ public class PageProcessor {
             boolean success = result.isSuccess();
             String title = null;
             String cleanText = null;
+            String fingerprint = null;
             List<String> links = List.of();
             if (success && result.body() != null) {
                 ContentExtractorService.ExtractedContent content = contentExtractor.extract(result.body(), result.finalUrl());
                 title = content.title().isEmpty() ? null : content.title();
                 cleanText = content.cleanText();
+                fingerprint = SimHash.fingerprint(cleanText);     // null when the page has no words to summarise
                 links = linkExtractor.extract(result.body(), result.finalUrl());
                 if (result.truncated()) {
                     log.debug("job {} {} was larger than the size cap and was cut off", task.jobId(), task.url());
@@ -101,7 +104,8 @@ public class PageProcessor {
             // (a successful answer that is not HTML is recorded with no text and no links - not an error)
 
             NewPage page = new NewPage(task.jobId(), task.url(), LinkExtractorService.hostOf(task.url()),
-                    result.fetchedAt(), result.statusCode(), task.depth(), result.contentType(), title, cleanText);
+                    result.fetchedAt(), result.statusCode(), task.depth(), result.contentType(), title, cleanText,
+                    fingerprint);
             Optional<Long> pageId = pageDao.savePageWithLinks(page, links);   // short JDBC transaction
 
             log.debug("job {} depth {} status {} {} ({} links{})",

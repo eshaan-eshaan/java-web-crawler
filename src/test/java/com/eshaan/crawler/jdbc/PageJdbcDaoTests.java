@@ -1,6 +1,7 @@
 package com.eshaan.crawler.jdbc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,7 +35,7 @@ class PageJdbcDaoTests {
     }
 
     private static NewPage page(long jobId, String url, String text) {
-        return new NewPage(jobId, url, "seed.test", Instant.now(), 200, 0, "text/html", "Title of " + url, text);
+        return new NewPage(jobId, url, "seed.test", Instant.now(), 200, 0, "text/html", "Title of " + url, text, null);
     }
 
     @Test
@@ -97,13 +98,27 @@ class PageJdbcDaoTests {
     @Test
     void errorResponsesCanBeStoredWithoutText() {
         long job = newJob();
-        NewPage notFound = new NewPage(job, "http://seed.test/missing", "seed.test", Instant.now(), 404, 1, null, null, null);
+        NewPage notFound = new NewPage(job, "http://seed.test/missing", "seed.test", Instant.now(), 404, 1,
+                null, null, null, null);
 
-        assertTrue(dao.savePageWithLinks(notFound, List.of()).isPresent());
+        Optional<Long> id = dao.savePageWithLinks(notFound, List.of());
 
+        assertTrue(id.isPresent());
         PageRow row = dao.findPages(job, 10, 0).get(0);
         assertEquals(404, row.httpStatus());
         assertEquals(1, row.depth());
+        assertNull(dao.findPage(id.get()).orElseThrow().contentFingerprint(), "no text, so nothing to fingerprint");
+    }
+
+    @Test
+    void theFingerprintIsStoredWithThePageAndReadBack() {
+        long job = newJob();
+        NewPage fingerprinted = new NewPage(job, "http://seed.test/fp", "seed.test", Instant.now(), 200, 0,
+                "text/html", "A page", "some words on the page", "e39ae3ec12644d42");
+
+        long id = dao.savePageWithLinks(fingerprinted, List.of()).orElseThrow();
+
+        assertEquals("e39ae3ec12644d42", dao.findPage(id).orElseThrow().contentFingerprint());
     }
 
     @Test

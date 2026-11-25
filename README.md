@@ -10,9 +10,9 @@ between requests to the same site, retries only temporary failures, and stops ha
 
 | | |
 |---|---|
-| **Built** | crawl engine (virtual threads), robots.txt + sitemaps, pacing, retry/backoff, circuit breaker, content extraction, PostgreSQL full-text search, REST API, CSV report, dashboard, Docker/Render/CI files |
+| **Built** | crawl engine (virtual threads), robots.txt + sitemaps, pacing, retry/backoff, circuit breaker, content extraction, a SimHash fingerprint of every page, PostgreSQL full-text search, REST API, CSV report, dashboard, Docker/Render/CI files |
 | **Designed, not built** | crawl graph view and the "Watchtower" change detector (see [`docs/DECISIONS.md`](docs/DECISIONS.md) section 11) |
-| **Tests** | 200 automated tests on a real PostgreSQL, a real in-process website and the real HTTP API |
+| **Tests** | 218 automated tests on a real PostgreSQL, a real in-process website and the real HTTP API |
 
 ## Try it in five minutes (nothing but Docker and Java needed)
 
@@ -152,7 +152,7 @@ src/main/java/com/eshaan/crawler
  |- entity/ repository/ dto/ config/ security/
 src/main/resources/db/migration     V1..V3 Flyway migrations
 src/main/resources/static           the dashboard
-src/test/java                       200 tests
+src/test/java                       218 tests
 demo-site/       a pretend website for offline demos
 swing-prototype/ the first UI mock-up (simulated data) shown to the teacher
 docs/            PRD, DECISIONS (why this, not that), DEPLOY, STATUS-AND-ROADMAP, poster

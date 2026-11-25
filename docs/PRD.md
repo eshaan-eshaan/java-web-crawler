@@ -260,7 +260,7 @@ Priority: **M** = Must (v1), **S** = Should, **C** = Could (stretch).
 | `RateLimiterService` | Per-domain pacing |
 | `LinkExtractorService` | Pull outbound links from HTML (JSoup) |
 | `ContentExtractorService` | Strip boilerplate, keep clean text (JSoup) |
-| `FingerprintService` | SimHash of clean text for change detection |
+| `fingerprint/SimHash` (planned as `FingerprintService`) | **Built** (FR-6): 64-bit SimHash of the clean text, stored with every page; using it for change detection is M5 |
 | `WatchSchedulerService` | Re-check `WatchTarget`s on interval; fire webhooks |
 | `*Repository` | Spring Data JPA persistence |
 
@@ -350,7 +350,7 @@ Designed, not built (Milestone 5):
 | 2 | **Concurrency** | Frontier queue; virtual-thread executor; link extraction feeding the frontier; in-flight-count termination detection; DB-constraint dedup; `Semaphore` cap. Test: a small multi-page site is fully crawled and terminates cleanly. | ✅ Done (2026-10-05) |
 | 3 | **Politeness & resilience** | Per-domain rate limiter; `robots.txt` fetch/cache/check; sitemap parsing with `lastmod` ordering; retry/backoff; per-domain circuit breaker. Test: disallowed paths skipped; a flaky domain trips the breaker. | ✅ Done (2026-11-24) — 108 new tests, incl. robots parser, backoff, breaker state machine, pacing, sitemap ordering |
 | 4 | **Content & API** | Boilerplate-stripping extraction; full REST surface; Postgres full-text search on the pages endpoint; dashboard. Test: search returns ranked results. | ✅ Done (2026-11-25) — extractor, ranked search, CSV, error shape, API key, dashboard, Dockerfile/Render/CI |
-| 5 | **Special features** | Graph endpoint + client-side render; `FingerprintService` (SimHash); `PageSnapshot`; `WatchTarget`; scheduler; webhook; diff view. Test: a simulated content change fires the webhook and produces a diff. | ⬜ Not built — designed (see §5.6, §9). The `link` table already stores every edge the graph needs. |
+| 5 | **Special features** | Graph endpoint + client-side render; `FingerprintService` (SimHash); `PageSnapshot`; `WatchTarget`; scheduler; webhook; diff view. Test: a simulated content change fires the webhook and produces a diff. | ⬜ Not built — designed (see §5.6, §9). The `link` table already stores every edge the graph needs, and the SimHash of every page is already stored (FR-6, built 2026-11-25). |
 | 6 | **Stretch** | Playwright fallback for one JS-heavy site. Only if 1–5 are done with time to spare. | ⬜ Not built — documented as a known limitation |
 
 **Whole-project "done" (as scoped on 2026-11-24: milestones 1–4):** a deployable

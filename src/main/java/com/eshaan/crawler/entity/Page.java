@@ -63,7 +63,10 @@ public class Page {
     @Column(length = 500)
     private String title;
 
-    /** SimHash of {@link #cleanText}; populated by FingerprintService in milestone 5. */
+    /**
+     * {@link com.eshaan.crawler.fingerprint.SimHash SimHash} of {@link #cleanText} as 16 hex digits; filled
+     * in when the page is saved (null for a page with no text).
+     */
     @Column(length = 64)
     private String contentFingerprint;
 

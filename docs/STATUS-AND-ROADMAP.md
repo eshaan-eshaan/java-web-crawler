@@ -4,7 +4,7 @@
 |---|---|
 | **Report date** | 2026-09-18 · **updated 2026-11-25** (see the banner below) |
 | **Project start** | 2026-09-03 · self-paced, no fixed submission date |
-| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 200 tests, deployable |
+| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 218 tests, deployable |
 | **Milestone** | **4 of 6 complete.** Milestones 5 (crawl graph, Watchtower) and 6 (stretch) are designed, not built, by decision. |
 | **Owner** | Eshaan (sole developer) |
 | **Companion docs** | `README.md` · `docs/PRD.md` · `docs/DECISIONS.md` · `docs/DEPLOY.md` · `demo-site/README.md` · `swing-prototype/README.md` |
@@ -20,6 +20,7 @@
 > | **3** Politeness & resilience | ✅ **done 2026-11-24** — robots.txt (RFC 9309 parser), per-host pacing, retry with backoff, circuit breaker, sitemap seeding, size/content-type guards. 108 new tests. |
 > | **4** Content, API, search, dashboard, deploy | ✅ **done 2026-11-25** — boilerplate-stripping extractor, ranked PostgreSQL full-text search, full REST API with one error shape, API key, CSV report, browser dashboard, Dockerfile, Render blueprint, CI, Flyway migrations. |
 > | **5** Graph + Watchtower | ⬜ not built (designed: `docs/DECISIONS.md` §11) |
+> | **5 (part)** Page fingerprint, PRD FR-6 | ✅ **done 2026-11-25** — every page stores a 64-bit SimHash of its text (`fingerprint/SimHash`, 16 hex digits, also returned by `GET /pages/{id}`); measured behaviour in `docs/DECISIONS.md` §5.6 |
 > | **6** Stretch | ⬜ not built |
 >
 > **Known-issue ledger (section 3.2) — closed since the report:** K4 (size/content-type guard), K6 (bad URLs are
@@ -194,12 +195,12 @@ Deliverable: the **live URL** — the one hard requirement for the demo.
 
 1. **`GET /crawls/{id}/graph`** — nodes from `Page`, edges from `Link`; cap at 500 nodes (highest in-degree first) with a `truncated: true` flag.
 2. **Client render** — Cytoscape.js (decision: best default layout for a few hundred nodes); colour by depth; click a node → open `/pages/{id}`.
-3. **`service/FingerprintService`** — 64-bit SimHash: tokenise clean text into word shingles, hash each with `MurmurHash3`-style 64-bit, accumulate weighted bit vector, threshold to bits; similarity = 1 − Hamming/64.
+3. **`service/FingerprintService`** — 64-bit SimHash: tokenise clean text into word shingles, hash each with `MurmurHash3`-style 64-bit, accumulate weighted bit vector, threshold to bits; similarity = 1 − Hamming/64. **Built early, 2026-11-25** (PRD FR-6) as `fingerprint/SimHash`: 3-word shingles, FNV-1a + murmur3 finaliser, stored with every page.
 4. **`entity/WatchTarget`, `entity/PageSnapshot`** + repositories + `POST /watch`.
 5. **`service/WatchSchedulerService`** — one `ScheduledExecutorService` backed by a virtual-thread factory; per-target next-run; adaptive interval (halve on change, double on no-change, clamp to [15 min, 24 h]).
 6. **Change detection** — fetch → fingerprint → compare to `lastFingerprint`; if similarity < threshold (config, default 0.92): save `PageSnapshot`, POST a Discord embed to `notifyWebhookUrl` (behind the S1/S6 guard).
 7. **`GET /watch/{id}/history`** — snapshots + word-level diffs (`java-diff-utils`, or a hand-rolled LCS if time allows) rendered as escaped HTML with `<ins>`/`<del>`.
-8. **Tests** — SimHash: identical → 1.0, one-word change → > 0.95, unrelated → < 0.6; scheduler fires and records a snapshot on a served page that changes between calls; webhook call captured by the in-process server.
+8. **Tests** — SimHash: identical → 1.0, unrelated → < 0.6; scheduler fires and records a snapshot on a served page that changes between calls; webhook call captured by the in-process server. *(The first draft also expected "one-word change → > 0.95". Measured on ~150-word pages that does not hold: one replaced word moves 3–5 of 64 bits (similarity 0.92–0.95) and a timestamp plus an advert 5–7 bits (0.89–0.92), so the default threshold of 0.92 in step 6 cannot tell them apart — decide it per watch; see `docs/DECISIONS.md` §5.6.)*
 
 ### Milestone 6 — Stretch (only if 1–5 are done)
 
