@@ -258,7 +258,7 @@
     <p>Two further ideas — a map of the links and a watcher that alerts on real changes to a page — were designed in detail but <strong>are not built</strong>; they are described in section 05.</p>
 
     <div class="facts" aria-label="The project in numbers">
-      <div class="fact"><b>200</b><span>automated tests, all green</span></div>
+      <div class="fact"><b>218</b><span>automated tests, all green</span></div>
       <div class="fact"><b>4 of 6</b><span>milestones built</span></div>
       <div class="fact"><b>1</b><span>counter decides when a crawl is done</span></div>
       <div class="fact"><b>0</b><span>tests that touch the internet</span></div>
@@ -426,7 +426,7 @@
     <p>The crawler already stores every page and every link between pages. A graph endpoint would just hand those back as <em>nodes</em> and <em>edges</em>, and the browser would draw them with a force-directed layout. Hub pages and dead ends become obvious. No new backend machinery — it is a view over data that already exists.</p>
 
     <h3>Watchtower — change detection that ignores noise</h3>
-    <p>Point it at one URL. On a timer it re-fetches the page, reduces the text to a <strong>SimHash fingerprint</strong>, and compares that to last time. A plain checksum would fire on every rotating ad and timestamp; SimHash measures <em>how similar</em> two texts are, so an alert only goes out once the difference crosses a threshold.</p>
+    <p>Point it at one URL. On a timer it re-fetches the page, reduces the text to a <strong>SimHash fingerprint</strong>, and compares that to last time. A plain checksum would fire on every rotating ad and timestamp; SimHash measures <em>how similar</em> two texts are, so an alert only goes out once the difference crosses a threshold. The fingerprint itself is already built (every crawled page stores one); choosing the alert threshold is the delicate part, since on short pages a timestamp and one changed word move a similar number of bits.</p>
 
     <figure class="fig">
       <div class="frame">
@@ -493,7 +493,7 @@
         <tr><td>PostgreSQL</td><td>storage and search</td><td>One database everywhere: Docker on the laptop, a throwaway container in tests, a managed one in production. Built-in full-text search with ranking.</td></tr>
         <tr><td>Flyway</td><td>database schema</td><td>Numbered SQL migrations create the tables, and Hibernate refuses to start if the code and the schema disagree.</td></tr>
         <tr><td>Docker, Render, GitHub Actions</td><td>deployment and checks</td><td>A container image any host can run, a one-file deployment description, and a build-and-test run on every push.</td></tr>
-        <tr><td>JUnit, Testcontainers</td><td>200 tests</td><td>Tests run against a real PostgreSQL and a real website that runs inside the test, so nothing touches the internet.</td></tr>
+        <tr><td>JUnit, Testcontainers</td><td>218 tests</td><td>Tests run against a real PostgreSQL and a real website that runs inside the test, so nothing touches the internet.</td></tr>
         <tr><td>Cytoscape.js <span class="status todo">planned</span></td><td>drawing the graph</td><td>Force-directed graph rendering, client-side and free. Chosen for the graph milestone.</td></tr>
       </tbody>
     </table></div>
@@ -551,7 +551,7 @@
         <span class="pn">5</span>
         <div>
           <p class="phase-t">Special features <span class="status todo">Designed, not built</span></p>
-          <p class="phase-b">The crawl graph and the Watchtower (SimHash fingerprints, snapshots, scheduler, webhook, diff view). Designed in detail; left out because the scope was set to milestones 1–4.</p>
+          <p class="phase-b">The crawl graph and the Watchtower (snapshots, scheduler, webhook, diff view). Designed in detail; left out because the scope was set to milestones 1–4. The SimHash fingerprint the Watchtower relies on is already built: every crawled page stores one.</p>
         </div>
       </li>
       <li class="phase">
