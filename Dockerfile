@@ -6,7 +6,7 @@
 # build tools.
 
 # ---------------------------------------------------------------- stage 1: build
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 
 # The Maven wrapper and pom come first: Docker reuses this layer (and the downloaded dependencies)
@@ -20,7 +20,7 @@ COPY src/ src/
 RUN ./mvnw -B -q -DskipTests package && mv target/crawler-*.jar app.jar
 
 # ---------------------------------------------------------------- stage 2: run
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 # Never run as root inside the container: a bug in the app must not become control of the container.
 RUN useradd --system --uid 10001 --no-create-home crawler
 WORKDIR /app
