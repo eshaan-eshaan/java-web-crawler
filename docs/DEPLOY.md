@@ -13,7 +13,7 @@ guide takes you from "code on my laptop" to "link I can open in front of the exa
 
 ```bash
 # in the project folder, once
-git remote add origin https://github.com/<your-username>/java-web-crawler.git
+git remote add origin https://github.com/eshaan-eshaan/java-web-crawler.git
 git push -u origin main
 ```
 
@@ -82,7 +82,7 @@ Nothing has to be set for local development. On a server, set these:
 | `CRAWLER_MAX_CONCURRENT_JOBS` | Crawls allowed to run at the same time (more are refused with `429`). | 10 |
 | `CRAWLER_ENGINE_MAX_IN_FLIGHT` | Simultaneous HTTP requests across all crawls. | 50 |
 | `CRAWLER_POLITENESS_DEFAULT_DELAY_MS` | Minimum pause between two requests to the same site. | 1000 |
-| `CRAWLER_FETCH_USER_AGENT` | How the crawler introduces itself to the sites it visits. **On a public server add your contact**, e.g. `EshaanCrawler/0.1 (+https://github.com/<you>/java-web-crawler)` - site owners read it in their logs. Keep the first word: robots.txt rules are matched against it. | `EshaanCrawler/0.1 (Advanced Java course project; respects robots.txt)` |
+| `CRAWLER_FETCH_USER_AGENT` | How the crawler introduces itself to the sites it visits. **On a public server add your contact**, e.g. `EshaanCrawler/0.1 (+https://github.com/eshaan-eshaan/java-web-crawler)` - site owners read it in their logs. Keep the first word: robots.txt rules are matched against it. | `EshaanCrawler/0.1 (Advanced Java course project; respects robots.txt)` |
 | `CRAWLER_LOG_LEVEL` | `INFO` or `DEBUG` (one log line per page). | INFO |
 | `PORT` | Set by the hosting platform; the app listens on it. | 8080 |
 
