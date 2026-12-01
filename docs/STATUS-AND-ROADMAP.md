@@ -4,7 +4,7 @@
 |---|---|
 | **Report date** | 2026-09-18 · **updated 2026-11-25** (see the banner below) |
 | **Project start** | 2026-09-03 · self-paced, no fixed submission date |
-| **Repo state** | 2026-09-18: `main` @ `6515561`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 218 tests, deployable |
+| **Repo state** | 2026-09-18: `main` @ `161f648`, 5 commits, ~1,800 lines of Java · **2026-11-25:** milestones 1–4 complete, 218 tests, deployable |
 | **Milestone** | **4 of 6 complete.** Milestones 5 (crawl graph, Watchtower) and 6 (stretch) are designed, not built, by decision. |
 | **Owner** | Eshaan (sole developer) |
 | **Companion docs** | `README.md` · `docs/PRD.md` · `docs/DECISIONS.md` · `docs/DEPLOY.md` · `demo-site/README.md` · `swing-prototype/README.md` |
@@ -42,9 +42,9 @@
 
 | # | Milestone | Status | Evidence |
 |---|---|---|---|
-| 1 | Core pipeline (single-threaded) | ✅ **Done** 2026-09-03 | `4e5bb54` — 3/3 tests green; live `POST /crawls` against example.com returned 201 + 1 page |
-| — | Swing demo prototype (login, control panel, results + CSV) | ✅ Done 2026-09-09 | `6b7b5fb`, `6515561` — run end-to-end, screenshots taken |
-| — | Documentation (README, PRD, explainer) | ✅ Done | `9297d14`, `b8849de` + two published pages |
+| 1 | Core pipeline (single-threaded) | ✅ **Done** 2026-09-03 | `c291186` — 3/3 tests green; live `POST /crawls` against example.com returned 201 + 1 page |
+| — | Swing demo prototype (login, control panel, results + CSV) | ✅ Done 2026-09-09 | `fbd08b7`, `161f648` — run end-to-end, screenshots taken |
+| — | Documentation (README, PRD, explainer) | ✅ Done | `a2e1f26`, `ea9be8f` + two published pages |
 | 2 | Concurrency (JDBC layer, frontier, virtual threads, termination) | ✅ **Done** 2026-10-05 | 36/36 tests green; live crawl of a 30-page site: 24 pages in 6 of 6 identical runs, `maxPages` exact, SSRF guard refuses localhost / metadata / LAN seeds |
 | 3 | Politeness & resilience | ✅ **Done** 2026-11-24 | robots.txt, pacing, retry/backoff, circuit breaker, sitemap seeding; 144 tests green |
 | 4 | Content, full API, search, dashboard, **deploy** | ✅ **Done** 2026-11-25 | ranked full-text search, REST API, dashboard, Docker/Render/CI files; all tests green |
@@ -84,12 +84,12 @@ Temurin JDK 21.0.12 installed machine-wide; Maven wrapper committed (no system M
 
 | # | Area | Symptom | Root cause | Fix | Commit |
 |---|---|---|---|---|---|
-| D1 | Scaffold | Spring Initializr would not generate Spring Boot 3.x | 3.x reached end-of-life; Initializr only offers 4.0.x / 4.1.x | Target **Boot 4.1.1**; design unchanged; documented in PRD §10 | `4e5bb54` |
-| D2 | Tests | `mvn test` ran 1 test, not 3 | Surefire only picks `*Test`/`*Tests`; my `CrawlPipelineIT` matched Failsafe's pattern | Renamed to `CrawlPipelineTests` | `4e5bb54` |
-| D3 | Startup noise | Thymeleaf warned "Cannot find template location" | no `templates/` dir until M4 | `spring.thymeleaf.check-template-location=false` | `4e5bb54` |
-| D4 | Swing | **Sign out quit the whole app** instead of returning to login | `dispose()` ran before the new frame existed → zero displayable windows → AWT event thread shut down | Create the next frame **before** disposing the current one (both directions) | `6b7b5fb` |
-| D5 | Swing | Blue button rendered as a default grey Windows button | System look-and-feel repaints `JButton` and ignores `setBackground` | Custom `Theme.FlatButton` overriding `paintComponent` | `6b7b5fb` |
-| D6 | Swing | `◂` / `▸` arrow glyphs drew as empty boxes | Segoe UI lacks those code points | Plain-text labels ("Back to control panel", "Open results") | `6515561` |
+| D1 | Scaffold | Spring Initializr would not generate Spring Boot 3.x | 3.x reached end-of-life; Initializr only offers 4.0.x / 4.1.x | Target **Boot 4.1.1**; design unchanged; documented in PRD §10 | `c291186` |
+| D2 | Tests | `mvn test` ran 1 test, not 3 | Surefire only picks `*Test`/`*Tests`; my `CrawlPipelineIT` matched Failsafe's pattern | Renamed to `CrawlPipelineTests` | `c291186` |
+| D3 | Startup noise | Thymeleaf warned "Cannot find template location" | no `templates/` dir until M4 | `spring.thymeleaf.check-template-location=false` | `c291186` |
+| D4 | Swing | **Sign out quit the whole app** instead of returning to login | `dispose()` ran before the new frame existed → zero displayable windows → AWT event thread shut down | Create the next frame **before** disposing the current one (both directions) | `fbd08b7` |
+| D5 | Swing | Blue button rendered as a default grey Windows button | System look-and-feel repaints `JButton` and ignores `setBackground` | Custom `Theme.FlatButton` overriding `paintComponent` | `fbd08b7` |
+| D6 | Swing | `◂` / `▸` arrow glyphs drew as empty boxes | Segoe UI lacks those code points | Plain-text labels ("Back to control panel", "Open results") | `161f648` |
 | D7 | Tooling | `java` not found in existing shells after install | winget set machine `PATH`/`JAVA_HOME`, but already-open shells keep the old environment | Re-read env from registry per shell; users open a fresh terminal | n/a |
 | D8 | Tooling | Preview launcher started the wrong project (`sanket-web`) | `preview_start` reads the parent folder's `.claude/launch.json`, not the sub-project's | Added a `crawler` entry to the parent config | n/a |
 | D9 | Swing | Typo `setФont` (Cyrillic Ф) in `LoginFrame` | keyboard/IME slip | Caught by compile, fixed before first commit | n/a |
@@ -321,11 +321,11 @@ tree /F /A
 ### B. Commit log
 
 ```
-6515561  2026-09-09  Swing prototype: add results screen with CSV report export
-6b7b5fb  2026-09-09  Add Swing prototype UI: login + crawl control panel
-b8849de  2026-09-09  Add PRD: goals, functional + non-functional requirements, milestones, risks
-9297d14  2026-09-03  Add README: stack, run commands, API, build order
-4e5bb54  2026-09-03  Milestone 1: end-to-end crawl pipeline (single-threaded)
+161f648  2026-09-09  Swing prototype: add results screen with CSV report export
+fbd08b7  2026-09-09  Add Swing prototype UI: login + crawl control panel
+ea9be8f  2026-09-09  Add PRD: goals, functional + non-functional requirements, milestones, risks
+a2e1f26  2026-09-03  Add README: stack, run commands, API, build order
+c291186  2026-09-03  Milestone 1: end-to-end crawl pipeline (single-threaded)
 ```
 
 ### C. File map

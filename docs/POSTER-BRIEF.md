@@ -1,6 +1,6 @@
 # Poster brief — Java Web Crawler
 
-Brief for the Claude Design canvas. Draft v1 · facts verified 2026-11-22 against commit `b5cc969`.
+Brief for the Claude Design canvas. Draft v1 · facts verified 2026-11-22 against commit `1e2268d`.
 
 **Run it** (Claude Code, typed by you — the design skill cannot be started by the assistant):
 
